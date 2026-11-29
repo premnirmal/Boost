@@ -51,7 +51,7 @@
     <string name="libre2_age">Age</string>
     <string name="libre2_remaining">Remaining</string>
     <string name="libre2_warmup_left">Warm-up left</string>
-    <string name="libre2_days_hours" comment="%1$d=days, %2$d=hours. Example: 9 d 4 h">%1$d d %2$d h</string>
+    <string name="libre2_days_hours" comment="%1$d=days, %2$d=hours. Example: 9d 4h">%1$dd %2$dh</string>
     <string name="libre2_hours_minutes" comment="%1$d=hours, %2$d=minutes. Example: 2 h 15 min">%1$d h %2$d min</string>
     <string name="libre2_bluetooth">Bluetooth</string>
     <string name="libre2_last_packet">Last data</string>
@@ -62,4 +62,6 @@
     <string name="libre2_state_authenticating">Logging in</string>
     <string name="libre2_state_streaming">Connected</string>
     <string name="libre2_state_waiting">Waiting to retry</string>
+    <string name="libre2_bg_history">BG history</string>
+    <string name="libre2_bg_history_empty">No glucose values from the sensor in the last 24 hours.</string>
 </resources>

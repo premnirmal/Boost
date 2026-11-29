@@ -4,6 +4,7 @@ import android.content.Intent
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.health.connect.client.PermissionController
@@ -57,18 +58,22 @@ class Libre2ComposeContent(
     ) {
         val viewModel: Libre2ViewModel = metroViewModel()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val historyTitle = stringResource(R.string.libre2_bg_history)
         val readings by viewModel.readings.collectAsStateWithLifecycle()
 
+        var showHistory by remember { mutableStateOf(false) }
         var showScan by remember { mutableStateOf(false) }
         var showRemoveConfirm by remember { mutableStateOf(false) }
         var result by remember { mutableStateOf<Libre2ScanOutcome?>(null) }
 
-        LaunchedEffect(Unit) {
+        BackHandler(enabled = showHistory) { showHistory = false }
+
+        LaunchedEffect(showHistory) {
             setToolbarConfig(
                 ToolbarConfig(
-                    title = pluginName,
+                    title = if (showHistory) historyTitle else pluginName,
                     navigationIcon = {
-                        IconButton(onClick = onNavigateBack) {
+                        IconButton(onClick = { if (showHistory) showHistory = false else onNavigateBack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(CoreUiR.string.back))
                         }
                     },
@@ -109,10 +114,15 @@ class Libre2ComposeContent(
         val hcLauncher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { hcScope.launch { refreshHc() } }
         LaunchedEffect(Unit) { refreshHc() }
 
+        if (showHistory) {
+            Libre2HistoryScreen(readings = readings, formatDate = viewModel::dateAndTime)
+            return
+        }
+
         Libre2Screen(
             state = state,
-            readings = readings,
             formatDate = viewModel::dateAndTime,
+            onHistory = { showHistory = true },
             onScan = { showScan = true },
             onReconnect = viewModel::reconnect,
             onRemove = { showRemoveConfirm = true },

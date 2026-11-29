@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.Note
+import androidx.compose.material.icons.filled.Bloodtype
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -96,6 +97,14 @@ fun TreatmentsScreen(
                     )
                 )
             }
+            add(
+                TreatmentTab(
+                    pageIndex = currentIndex++,
+                    icon = Icons.Filled.Bloodtype,
+                    titleRes = UiStrings.treatments_bg,
+                    colorGetter = { iconColors.bgCheck },
+                )
+            )
             add(
                 TreatmentTab(
                     pageIndex = currentIndex++,
@@ -222,6 +231,13 @@ fun TreatmentsScreen(
                         ExtendedBolusScreen(
                             viewModel = viewModel.extendedBolusViewModel,
                             profileFunction = viewModel.profileFunction,
+                            setToolbarConfig = setConfig,
+                            onNavigateBack = onNavigateBack
+                        )
+
+                    UiStrings.treatments_bg                ->
+                        BgScreen(
+                            viewModel = viewModel.bgViewModel,
                             setToolbarConfig = setConfig,
                             onNavigateBack = onNavigateBack
                         )

@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -43,8 +44,8 @@ import app.aaps.core.ui.compose.AapsTheme
 @Composable
 fun Libre2Screen(
     state: Libre2UiState,
-    readings: List<Libre2ListItem>,
     formatDate: (Long) -> String,
+    onHistory: () -> Unit,
     onScan: () -> Unit,
     onReconnect: () -> Unit,
     onRemove: () -> Unit,
@@ -97,6 +98,12 @@ fun Libre2Screen(
                 Icon(Icons.Filled.Bluetooth, contentDescription = null)
                 Text(stringResource(R.string.libre2_reconnect), modifier = Modifier.padding(start = AapsSpacing.medium))
             }
+        }
+        OutlinedButton(onClick = onHistory, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.History, contentDescription = null)
+            Text(stringResource(R.string.libre2_bg_history), modifier = Modifier.padding(start = AapsSpacing.medium))
+        }
+        if (state.hasSensor) {
             TextButton(onClick = onRemove, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Text(
@@ -106,7 +113,25 @@ fun Libre2Screen(
                 )
             }
         }
-        if (readings.isNotEmpty()) {
+    }
+}
+
+/** Separate screen with the glucose values read from the sensor. */
+@Composable
+fun Libre2HistoryScreen(
+    readings: List<Libre2ListItem>,
+    formatDate: (Long) -> String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(AapsSpacing.extraLarge)
+    ) {
+        if (readings.isEmpty()) {
+            Text(stringResource(R.string.libre2_bg_history_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
             Section(stringResource(R.string.libre2_section_values)) {
                 readings.forEach { InfoRow(formatDate(it.time), if (it.trend == TrendArrow.NONE) it.glucose else "${it.glucose} ${it.trend.symbol}") }
             }
@@ -261,13 +286,12 @@ private fun connectionText(state: Libre2ConnectionState): Int = when (state) {
 private fun Libre2ScreenPreview() {
     MaterialTheme {
         Libre2Screen(
-            readings = listOf(Libre2ListItem(0, "112 mg/dl", TrendArrow.FLAT)),
             state = Libre2UiState(
                 hasSensor = true, serial = "0M0123ABCD", generation = 2, phase = Libre2Phase.ACTIVE, streamingEnabled = true,
                 glucose = "112 mg/dl", bgLevel = Libre2BgLevel.IN_RANGE, trend = TrendArrow.FLAT, minutesAgo = 0, sensorStart = 0,
                 ageMinutes = 4 * 24 * 60L, remainingMinutes = 11 * 24 * 60L, connection = Libre2ConnectionState.STREAMING, lastPacketMinutesAgo = 0
             ),
-            formatDate = { "01.01.2026 10:00" }, onScan = {}, onReconnect = {}, onRemove = {}, healthConnect = Libre2HcState.ON, onGrantHealthConnect = {}
+            formatDate = { "01.01.2026 10:00" }, onHistory = {}, onScan = {}, onReconnect = {}, onRemove = {}, healthConnect = Libre2HcState.ON, onGrantHealthConnect = {}
         )
     }
 }
