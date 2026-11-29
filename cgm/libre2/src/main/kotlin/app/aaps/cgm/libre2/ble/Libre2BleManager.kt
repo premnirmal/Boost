@@ -106,6 +106,12 @@ class Libre2BleManager(
 
     private fun startScan() {
         val target = sensor ?: return
+        // A known sensor only advertises for a moment each minute. A background connect catches it, a scan can miss it.
+        val known = target.address?.let { runCatching { bluetoothManager?.adapter?.getRemoteDevice(it) }.getOrNull() }
+        if (known != null && bluetoothManager?.adapter?.isEnabled == true) {
+            connectGatt(known, autoConnect = true)
+            return
+        }
         val scanner = bluetoothManager?.adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner
         if (scanner == null) {
             aapsLogger.debug(LTag.BGSOURCE, "Libre2 BLE: Bluetooth is off")
