@@ -10,7 +10,9 @@ import app.aaps.cgm.libre2.Libre2Readings
 import app.aaps.cgm.libre2.Libre2ScanOutcome
 import app.aaps.cgm.libre2.Libre2Sensor
 import app.aaps.cgm.libre2.ble.Libre2ConnectionState
+import app.aaps.core.data.model.SourceSensor
 import app.aaps.core.data.model.TrendArrow
+import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.profile.ProfileUtil
 import app.aaps.core.interfaces.utils.DateUtil
 import app.aaps.core.keys.UnitDoubleKey
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -61,6 +64,9 @@ data class Libre2UiState(
     val scanning: Boolean = false
 )
 
+/** One stored value for the list. */
+data class Libre2ListItem(val time: Long, val glucose: String, val trend: TrendArrow)
+
 sealed class Libre2Event {
     data class ScanDone(val outcome: Libre2ScanOutcome) : Libre2Event()
 }
@@ -74,6 +80,7 @@ class Libre2ViewModel(
     private val profileUtil: ProfileUtil,
     private val preferences: Preferences,
     private val dateUtil: DateUtil,
+    private val persistenceLayer: PersistenceLayer,
     val healthConnect: Libre2HealthConnect
 ) : ViewModel() {
 
@@ -99,6 +106,16 @@ class Libre2ViewModel(
             lastPacketMinutesAgo = lastFrame.takeIf { it > 0 }?.let { (now - it).coerceAtLeast(0) / 60_000 }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Libre2UiState())
+
+    /** The last day of values from this sensor, newest first. */
+    val readings: StateFlow<List<Libre2ListItem>> = combine(manager.lastReading, tickerFlow(60_000L)) { _, _ -> }
+        .map {
+            persistenceLayer.getBgReadingsDataFromTime(dateUtil.now() - DAY_MS, false)
+                .filter { it.sourceSensor == SourceSensor.LIBRE_2 }
+                .take(MAX_LIST)
+                .map { Libre2ListItem(it.timestamp, profileUtil.fromMgdlToStringWithUnits(it.value), it.trendArrow) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private fun build(sensor: Libre2Sensor?, now: Long): Libre2UiState {
         if (sensor == null) return Libre2UiState()
@@ -136,6 +153,17 @@ class Libre2ViewModel(
 
     fun dateAndTime(millis: Long): String = dateUtil.dateAndTimeString(millis)
 
+    init {
+        viewModelScope.launch {
+            manager.pendingTag.collect { tag ->
+                if (tag != null) {
+                    manager.clearPendingTag()
+                    onTag(tag)
+                }
+            }
+        }
+    }
+
     fun onTag(tag: Tag) {
         if (scanning.value) return
         scanning.value = true
@@ -155,5 +183,7 @@ class Libre2ViewModel(
     private companion object {
 
         const val STALE_MS = 15 * 60_000L
+        const val DAY_MS = 24 * 60 * 60_000L
+        const val MAX_LIST = 300
     }
 }

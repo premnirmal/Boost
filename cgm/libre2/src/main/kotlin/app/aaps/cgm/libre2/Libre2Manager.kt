@@ -72,6 +72,19 @@ class Libre2Manager(
 
     @Volatile private var active = false
 
+    private val _pendingTag = MutableStateFlow<Tag?>(null)
+
+    /** A tag the system gave to the app while it was opened by NFC. The Libre 2 screen reads it once. */
+    val pendingTag: StateFlow<Tag?> = _pendingTag.asStateFlow()
+
+    fun offerTag(tag: Tag) {
+        _pendingTag.value = tag
+    }
+
+    fun clearPendingTag() {
+        _pendingTag.value = null
+    }
+
     /** Called by the plugin. When active, values go to the database and Bluetooth runs. */
     fun setActive(value: Boolean) {
         active = value

@@ -43,6 +43,7 @@ import app.aaps.core.ui.compose.AapsTheme
 @Composable
 fun Libre2Screen(
     state: Libre2UiState,
+    readings: List<Libre2ListItem>,
     formatDate: (Long) -> String,
     onScan: () -> Unit,
     onReconnect: () -> Unit,
@@ -78,6 +79,11 @@ fun Libre2Screen(
                     if (state.connection == Libre2ConnectionState.STREAMING) AapsTheme.generalColors.bgInRange else null
                 )
                 state.lastPacketMinutesAgo?.let { InfoRow(stringResource(R.string.libre2_last_packet), minutesAgo(it)) }
+            }
+        }
+        if (readings.isNotEmpty()) {
+            Section(stringResource(R.string.libre2_section_values)) {
+                readings.forEach { InfoRow(formatDate(it.time), if (it.trend == TrendArrow.NONE) it.glucose else "${it.glucose} ${it.trend.symbol}") }
             }
         }
         Section(stringResource(R.string.libre2_health_connect_export)) {
@@ -255,6 +261,7 @@ private fun connectionText(state: Libre2ConnectionState): Int = when (state) {
 private fun Libre2ScreenPreview() {
     MaterialTheme {
         Libre2Screen(
+            readings = listOf(Libre2ListItem(0, "112 mg/dl", TrendArrow.FLAT)),
             state = Libre2UiState(
                 hasSensor = true, serial = "0M0123ABCD", generation = 2, phase = Libre2Phase.ACTIVE, streamingEnabled = true,
                 glucose = "112 mg/dl", bgLevel = Libre2BgLevel.IN_RANGE, trend = TrendArrow.FLAT, minutesAgo = 0, sensorStart = 0,

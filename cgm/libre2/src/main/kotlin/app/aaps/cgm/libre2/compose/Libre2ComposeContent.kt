@@ -57,6 +57,7 @@ class Libre2ComposeContent(
     ) {
         val viewModel: Libre2ViewModel = metroViewModel()
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val readings by viewModel.readings.collectAsStateWithLifecycle()
 
         var showScan by remember { mutableStateOf(false) }
         var showRemoveConfirm by remember { mutableStateOf(false) }
@@ -110,6 +111,7 @@ class Libre2ComposeContent(
 
         Libre2Screen(
             state = state,
+            readings = readings,
             formatDate = viewModel::dateAndTime,
             onScan = { showScan = true },
             onReconnect = viewModel::reconnect,
