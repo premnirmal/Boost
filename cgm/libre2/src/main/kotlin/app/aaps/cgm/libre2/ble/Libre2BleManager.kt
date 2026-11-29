@@ -144,7 +144,7 @@ class Libre2BleManager(
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             handler.post {
-                if (!scanning || !matches(result.device)) return@post
+                if (!scanning || !matches(result)) return@post
                 stopScan()
                 connectGatt(result.device, autoConnect = false)
             }
@@ -159,10 +159,14 @@ class Libre2BleManager(
         }
     }
 
-    private fun matches(device: BluetoothDevice): Boolean {
+    private fun matches(result: ScanResult): Boolean {
         val target = sensor ?: return false
+        val device = result.device
+        aapsLogger.debug(LTag.BGSOURCE, "Libre2 BLE: advert from ${device.address} name=${result.scanRecord?.deviceName}")
         if (target.address != null && device.address.equals(target.address, ignoreCase = true)) return true
-        return runCatching { device.name }.getOrNull() == DEVICE_PREFIX + target.serial
+        // The system cache of the device name is often empty, the advert has the real name.
+        val name = result.scanRecord?.deviceName ?: runCatching { device.name }.getOrNull()
+        return name == DEVICE_PREFIX + target.serial
     }
 
     private fun connectGatt(device: BluetoothDevice, autoConnect: Boolean) {

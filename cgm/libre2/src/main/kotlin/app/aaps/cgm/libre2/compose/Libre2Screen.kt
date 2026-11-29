@@ -81,11 +81,6 @@ fun Libre2Screen(
                 state.lastPacketMinutesAgo?.let { InfoRow(stringResource(R.string.libre2_last_packet), minutesAgo(it)) }
             }
         }
-        if (readings.isNotEmpty()) {
-            Section(stringResource(R.string.libre2_section_values)) {
-                readings.forEach { InfoRow(formatDate(it.time), if (it.trend == TrendArrow.NONE) it.glucose else "${it.glucose} ${it.trend.symbol}") }
-            }
-        }
         Section(stringResource(R.string.libre2_health_connect_export)) {
             when (healthConnect) {
                 Libre2HcState.UNAVAILABLE      -> Text(stringResource(R.string.libre2_health_connect_missing), modifier = Modifier.padding(vertical = AapsSpacing.large))
@@ -109,6 +104,11 @@ fun Libre2Screen(
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(start = AapsSpacing.medium)
                 )
+            }
+        }
+        if (readings.isNotEmpty()) {
+            Section(stringResource(R.string.libre2_section_values)) {
+                readings.forEach { InfoRow(formatDate(it.time), if (it.trend == TrendArrow.NONE) it.glucose else "${it.glucose} ${it.trend.symbol}") }
             }
         }
     }
