@@ -26,8 +26,9 @@ dependencies {
     implementation(project(":core:objects"))
     implementation(project(":core:ui"))
 
+    implementation(libs.androidx.health.connect.client)
     implementation(libs.jetbrains.compose.ui.tooling.preview)
-    debugImplementation(libs.jetbrains.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(project(":shared:tests"))
 }

@@ -51,7 +51,8 @@ class Libre2Manager(
     private val aapsLogger: AAPSLogger,
     private val dateUtil: DateUtil,
     private val persistenceLayer: PersistenceLayer,
-    private val store: Libre2SensorStore
+    private val store: Libre2SensorStore,
+    private val healthConnect: Libre2HealthConnect
 ) : Libre2BleListener {
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -202,5 +203,6 @@ class Libre2Manager(
         } catch (e: Exception) {
             aapsLogger.error(LTag.BGSOURCE, "Libre2: saving values failed", e)
         }
+        healthConnect.write(readings)
     }
 }

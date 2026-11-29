@@ -4,6 +4,7 @@ import android.nfc.Tag
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.aaps.cgm.libre2.Libre2HealthConnect
 import app.aaps.cgm.libre2.Libre2Manager
 import app.aaps.cgm.libre2.Libre2Readings
 import app.aaps.cgm.libre2.Libre2ScanOutcome
@@ -33,6 +34,9 @@ import kotlinx.coroutines.launch
 
 /** Sensor life phase shown in the UI. */
 enum class Libre2Phase { NONE, NOT_STARTED, WARMING_UP, ACTIVE, ENDED, FAILED }
+
+/** Health Connect export: no Health Connect on the phone, waiting for the user's permission, or on. */
+enum class Libre2HcState { UNAVAILABLE, NEEDS_PERMISSION, ON }
 
 /** Glucose compared to the user's low and high marks. */
 enum class Libre2BgLevel { NONE, LOW, IN_RANGE, HIGH }
@@ -69,7 +73,8 @@ class Libre2ViewModel(
     private val manager: Libre2Manager,
     private val profileUtil: ProfileUtil,
     private val preferences: Preferences,
-    private val dateUtil: DateUtil
+    private val dateUtil: DateUtil,
+    val healthConnect: Libre2HealthConnect
 ) : ViewModel() {
 
     private val scanning = MutableStateFlow(false)

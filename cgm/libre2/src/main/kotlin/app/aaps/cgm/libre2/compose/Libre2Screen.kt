@@ -47,6 +47,8 @@ fun Libre2Screen(
     onScan: () -> Unit,
     onReconnect: () -> Unit,
     onRemove: () -> Unit,
+    healthConnect: Libre2HcState,
+    onGrantHealthConnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -76,6 +78,13 @@ fun Libre2Screen(
                     if (state.connection == Libre2ConnectionState.STREAMING) AapsTheme.generalColors.bgInRange else null
                 )
                 state.lastPacketMinutesAgo?.let { InfoRow(stringResource(R.string.libre2_last_packet), minutesAgo(it)) }
+            }
+        }
+        Section(stringResource(R.string.libre2_health_connect_export)) {
+            when (healthConnect) {
+                Libre2HcState.UNAVAILABLE      -> Text(stringResource(R.string.libre2_health_connect_missing), modifier = Modifier.padding(vertical = AapsSpacing.large))
+                Libre2HcState.ON               -> Text(stringResource(R.string.libre2_health_connect_on), modifier = Modifier.padding(vertical = AapsSpacing.large))
+                Libre2HcState.NEEDS_PERMISSION -> TextButton(onClick = onGrantHealthConnect) { Text(stringResource(R.string.libre2_health_connect_export)) }
             }
         }
         Button(onClick = onScan, modifier = Modifier.fillMaxWidth()) {
@@ -251,7 +260,7 @@ private fun Libre2ScreenPreview() {
                 glucose = "112 mg/dl", bgLevel = Libre2BgLevel.IN_RANGE, trend = TrendArrow.FLAT, minutesAgo = 0, sensorStart = 0,
                 ageMinutes = 4 * 24 * 60L, remainingMinutes = 11 * 24 * 60L, connection = Libre2ConnectionState.STREAMING, lastPacketMinutesAgo = 0
             ),
-            formatDate = { "01.01.2026 10:00" }, onScan = {}, onReconnect = {}, onRemove = {}
+            formatDate = { "01.01.2026 10:00" }, onScan = {}, onReconnect = {}, onRemove = {}, healthConnect = Libre2HcState.ON, onGrantHealthConnect = {}
         )
     }
 }
