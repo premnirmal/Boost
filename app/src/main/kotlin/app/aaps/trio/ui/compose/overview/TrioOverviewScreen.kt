@@ -81,6 +81,7 @@ import app.aaps.core.data.model.TrendArrow
 import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.notifications.NotificationLevel
 import app.aaps.core.interfaces.overview.graph.BgInfoData
+import app.aaps.core.interfaces.overview.graph.GraphConfig
 import app.aaps.core.interfaces.overview.graph.BgRange
 import app.aaps.core.interfaces.overview.graph.TbrState
 import app.aaps.core.interfaces.pump.BolusProgressState
@@ -266,14 +267,16 @@ fun TrioOverviewScreen(
         formatDuration = formatDuration,
         modifier = modifier,
         graphContent = { chartHeight ->
+            val heartRateShown = heartRateIntegrationEnabled || healthConnectHrEnabled
             GlucoseChart(
                 graphViewModel = graphViewModel,
-                height = chartHeight,
+                // Leave room for the heart rate graph below the chart
+                height = if (heartRateShown) chartHeight - GraphConfig.DEFAULT_GRAPH_HEIGHT_DP.dp else chartHeight,
                 modifier = Modifier.fillMaxWidth(),
                 belowChart = { timeRange ->
                     HeartRateGraph(
                         viewModel = graphViewModel,
-                        enabled = heartRateIntegrationEnabled || healthConnectHrEnabled,
+                        enabled = heartRateShown,
                         timeRange = timeRange,
                         nowTimestamp = now
                     )
