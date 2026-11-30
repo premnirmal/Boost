@@ -571,10 +571,6 @@ private fun TrioOverviewContent(
                 timeInRange = timeInRangeToday,
                 onClick = { onNavigate(NavigationRequest.TrioStatistics) }
             )
-
-            Spacer(modifier = Modifier
-                .fillMaxWidth()
-                .height(height = 8.dp))
         }
     }
 
