@@ -56,7 +56,9 @@ class BgViewModel(
                 val native = ads.getBucketedDataNativeTableCopy().orEmpty().associate { it.timestamp to it.smoothed }
                 val overview = ads.getBucketedDataTableCopy().orEmpty().associate { it.timestamp to it.smoothed }
                 val smoothed = native + overview
-                val items = values.map { BgItemData(it, smoothed[it.timestamp]) }
+                // With smoothing off no value is smoothed, and only the raw values are shown
+                val smoothingOn = smoothed.values.any { it != null }
+                val items = values.map { BgItemData(it, smoothed[it.timestamp], smoothingOn) }
                 _uiState.update { it.copy(values = items, isLoading = false) }
             } catch (e: Exception) {
                 aapsLogger.error(LTag.UI, "Failed to load BG values", e)
@@ -81,6 +83,6 @@ data class BgUiState(
     val isLoading: Boolean = true
 )
 
-/** A glucose value with its smoothed value, or null when smoothing gave none. */
+/** A glucose value with its smoothed value, or null when smoothing gave none. [smoothingOn] is false when smoothing is off. */
 @Immutable
-data class BgItemData(val gv: GV, val smoothed: Double?)
+data class BgItemData(val gv: GV, val smoothed: Double?, val smoothingOn: Boolean)

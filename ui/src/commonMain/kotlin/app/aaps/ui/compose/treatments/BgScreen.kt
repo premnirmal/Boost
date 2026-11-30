@@ -100,6 +100,7 @@ private fun BgItem(item: BgItemData, viewModel: BgViewModel) {
             val trend = if (gv.trendArrow == TrendArrow.NONE) "" else " " + gv.trendArrow.symbol
             val rawText = viewModel.profileUtil.fromMgdlToStringInUnits(gv.value)
             val valueText = when {
+                !item.smoothingOn      -> rawText
                 // No smoothed value yet: show only the raw value, in brackets
                 item.smoothed == null  -> "($rawText)"
                 item.smoothed != gv.value -> viewModel.profileUtil.fromMgdlToStringInUnits(item.smoothed) + " ($rawText)"
