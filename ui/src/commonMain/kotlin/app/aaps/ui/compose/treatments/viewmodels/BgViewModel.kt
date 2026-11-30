@@ -51,10 +51,11 @@ class BgViewModel(
             try {
                 val from = dateUtil.now() - T.days(BG_HISTORY_DAYS).msecs()
                 val values = persistenceLayer.getBgReadingsDataFromTime(from, false)
-                // Same smoothed series as the overview. It is calibrated and smoothed by the graph workflow.
-                val smoothed = iobCobCalculator.ads.getBucketedDataNativeTableCopy()
-                    ?.associate { it.timestamp to it.smoothed }
-                    .orEmpty()
+                // The overview shows the 5-minute series, so it wins. The native series only fills the readings between its points.
+                val ads = iobCobCalculator.ads
+                val native = ads.getBucketedDataNativeTableCopy().orEmpty().associate { it.timestamp to it.smoothed }
+                val overview = ads.getBucketedDataTableCopy().orEmpty().associate { it.timestamp to it.smoothed }
+                val smoothed = native + overview
                 val items = values.map { BgItemData(it, smoothed[it.timestamp]) }
                 _uiState.update { it.copy(values = items, isLoading = false) }
             } catch (e: Exception) {
