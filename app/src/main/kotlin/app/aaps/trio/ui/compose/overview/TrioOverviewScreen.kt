@@ -271,7 +271,7 @@ fun TrioOverviewScreen(
             GlucoseChart(
                 graphViewModel = graphViewModel,
                 // Leave room for the heart rate graph below the chart
-                height = if (heartRateShown) chartHeight - GraphConfig.DEFAULT_GRAPH_HEIGHT_DP.dp else chartHeight,
+                height = if (heartRateShown) chartHeight - (GraphConfig.DEFAULT_GRAPH_HEIGHT_DP - 20).dp else chartHeight,
                 modifier = Modifier.fillMaxWidth(),
                 belowChart = { timeRange ->
                     HeartRateGraph(
