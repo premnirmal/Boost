@@ -59,7 +59,7 @@
     <string name="libre2_state_idle">Not connected</string>
     <string name="libre2_state_scanning">Searching</string>
     <string name="libre2_state_connecting">Connecting</string>
-    <string name="libre2_state_authenticating">Logging in</string>
+    <string name="libre2_state_authenticating">Pairing with sensor</string>
     <string name="libre2_state_streaming">Connected</string>
     <string name="libre2_state_waiting">Waiting to retry</string>
     <string name="libre2_bg_history">BG history</string>
