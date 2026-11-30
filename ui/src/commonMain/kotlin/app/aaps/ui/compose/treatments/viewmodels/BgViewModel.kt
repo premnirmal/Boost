@@ -4,14 +4,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.aaps.core.data.iob.InMemoryGlucoseValue
 import app.aaps.core.data.model.GV
 import app.aaps.core.data.time.T
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.db.observeChanges
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
-import app.aaps.core.interfaces.plugin.ActivePlugin
+import app.aaps.core.interfaces.iob.IobCobCalculator
 import app.aaps.core.interfaces.profile.ProfileUtil
 import app.aaps.core.interfaces.resources.TextResolver
 import app.aaps.core.interfaces.utils.DateUtil
@@ -32,7 +31,7 @@ import kotlinx.coroutines.launch
 @Inject
 class BgViewModel(
     private val persistenceLayer: PersistenceLayer,
-    private val activePlugin: ActivePlugin,
+    private val iobCobCalculator: IobCobCalculator,
     val profileUtil: ProfileUtil,
     val rh: TextResolver,
     val dateUtil: DateUtil,
@@ -52,10 +51,10 @@ class BgViewModel(
             try {
                 val from = dateUtil.now() - T.days(BG_HISTORY_DAYS).msecs()
                 val values = persistenceLayer.getBgReadingsDataFromTime(from, false)
-                // Smoothing expects the newest value first; the result is keyed by timestamp
-                val smoothed = activePlugin.activeSmoothing
-                    .smooth(values.map { InMemoryGlucoseValue(it.timestamp, it.value, it.trendArrow, sourceSensor = it.sourceSensor) }.toMutableList())
-                    .associate { it.timestamp to it.smoothed }
+                // Same smoothed series as the overview. It is calibrated and smoothed by the graph workflow.
+                val smoothed = iobCobCalculator.ads.getBucketedDataNativeTableCopy()
+                    ?.associate { it.timestamp to it.smoothed }
+                    .orEmpty()
                 val items = values.map { BgItemData(it, smoothed[it.timestamp]) }
                 _uiState.update { it.copy(values = items, isLoading = false) }
             } catch (e: Exception) {

@@ -163,7 +163,8 @@ class Libre2Manager(
             _sensor.value = updated
 
             val readings = result?.let { Libre2Readings.from(it, now, withHistory = true) } ?: emptyList()
-            val insertionTime = if (!sameSensor || scan.activated) updated.start.takeIf { it > 0 }?.let { Libre2Readings.startMillis(it) } else null
+            // The database skips a record with the same time, so it is safe to pass this on every scan
+            val insertionTime = updated.start.takeIf { it > 0 }?.let { Libre2Readings.startMillis(it) }
             storeReadings(readings, insertionTime)
             aapsLogger.debug(LTag.BGSOURCE, "Libre2: scan ${updated.serial} state=${updated.sensorState} readings=${readings.size}")
 
