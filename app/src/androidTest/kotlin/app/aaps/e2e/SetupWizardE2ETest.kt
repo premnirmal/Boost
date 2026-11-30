@@ -128,7 +128,7 @@ class SetupWizardE2ETest {
             assertVisible("1.00 U", timeout = 40_000)               // UI: IOB on the overview
             assertDbInsert("Bolus", "amount=1\\.0,")                // DB: the bolus row was persisted
 
-            deliverCarbs(grams = "20", confirmButtonLabel = "20 g")
+            deliverCarbs(grams = "20", confirmButtonLabel = "20g")
             // Returning to the overview (active-profile chip present) confirms the carb dialog flow
             // completed; COB on the overview lags a full calc cycle, so it isn't asserted directly here.
             assertVisible("LocalProfile1")                          // UI: back on the overview
@@ -307,8 +307,8 @@ class SetupWizardE2ETest {
         openVia("Treatments", expect = "Carbs")        // overview quick-launch → action sheet
         openVia("Carbs", expect = "+$grams")           // "Record carbs without insulin" → carbs dialog
         click("+$grams")                               // quick-add (e.g. +20)
-        openVia(confirmButtonLabel, expect = "OK")     // confirm button (e.g. "20 g") → confirmation
-        click("OK")                                    // "Carbs: 20 g" confirmation
+        openVia(confirmButtonLabel, expect = "OK")     // confirm button (e.g. "20g") → confirmation
+        click("OK")                                    // "Carbs: 20g" confirmation
     }
 
     private fun activateTempTarget() {
