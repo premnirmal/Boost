@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.aaps.core.data.model.GV
 import app.aaps.core.data.model.TrendArrow
 import app.aaps.core.ui.CoreUiStrings
 import app.aaps.core.ui.compose.AapsCard
@@ -31,6 +30,7 @@ import app.aaps.core.ui.compose.ToolbarConfig
 import app.aaps.core.ui.compose.icons.Ns
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.ui.compose.components.ContentContainer
+import app.aaps.ui.compose.treatments.viewmodels.BgItemData
 import app.aaps.ui.compose.treatments.viewmodels.BgViewModel
 
 /** Read-only list of glucose values, grouped by day like the other treatment tabs. */
@@ -67,10 +67,10 @@ fun BgScreen(
             ) {
                 TreatmentLazyColumn(
                     items = uiState.values,
-                    getTimestamp = { it.timestamp },
-                    getItemKey = { it.id },
+                    getTimestamp = { it.gv.timestamp },
+                    getItemKey = { it.gv.id },
                     rh = viewModel.rh,
-                    itemContent = { gv -> BgItem(gv = gv, viewModel = viewModel) }
+                    itemContent = { item -> BgItem(item = item, viewModel = viewModel) }
                 )
             }
         }
@@ -78,7 +78,8 @@ fun BgScreen(
 }
 
 @Composable
-private fun BgItem(gv: GV, viewModel: BgViewModel) {
+private fun BgItem(item: BgItemData, viewModel: BgViewModel) {
+    val gv = item.gv
     val dateUtil = LocalDateUtil.current
     AapsCard(
         modifier = Modifier
@@ -93,8 +94,15 @@ private fun BgItem(gv: GV, viewModel: BgViewModel) {
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             val trend = if (gv.trendArrow == TrendArrow.NONE) "" else " " + gv.trendArrow.symbol
+            val rawText = viewModel.profileUtil.fromMgdlToStringInUnits(gv.value)
+            val valueText = when {
+                // No smoothed value yet: show only the raw value, in brackets
+                item.smoothed == null  -> "($rawText)"
+                item.smoothed != gv.value -> viewModel.profileUtil.fromMgdlToStringInUnits(item.smoothed) + " ($rawText)"
+                else                   -> rawText
+            }
             Text(
-                text = dateUtil.timeString(gv.timestamp) + " " + viewModel.profileUtil.fromMgdlToStringInUnits(gv.value) + trend,
+                text = dateUtil.timeString(gv.timestamp) + " " + valueText + trend,
                 modifier = Modifier.padding(start = 4.dp),
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurface

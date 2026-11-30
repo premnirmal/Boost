@@ -93,6 +93,7 @@ class TreatmentsViewModel(
 
     val bgViewModel: BgViewModel by lazy {
         BgViewModel(
+            activePlugin = activePlugin,
             persistenceLayer = persistenceLayer,
             profileUtil = profileUtil,
             rh = rh,

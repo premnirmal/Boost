@@ -4,12 +4,14 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.aaps.core.data.iob.InMemoryGlucoseValue
 import app.aaps.core.data.model.GV
 import app.aaps.core.data.time.T
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.db.observeChanges
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.logging.LTag
+import app.aaps.core.interfaces.plugin.ActivePlugin
 import app.aaps.core.interfaces.profile.ProfileUtil
 import app.aaps.core.interfaces.resources.TextResolver
 import app.aaps.core.interfaces.utils.DateUtil
@@ -30,6 +32,7 @@ import kotlinx.coroutines.launch
 @Inject
 class BgViewModel(
     private val persistenceLayer: PersistenceLayer,
+    private val activePlugin: ActivePlugin,
     val profileUtil: ProfileUtil,
     val rh: TextResolver,
     val dateUtil: DateUtil,
@@ -49,7 +52,12 @@ class BgViewModel(
             try {
                 val from = dateUtil.now() - T.days(BG_HISTORY_DAYS).msecs()
                 val values = persistenceLayer.getBgReadingsDataFromTime(from, false)
-                _uiState.update { it.copy(values = values, isLoading = false) }
+                // Smoothing expects the newest value first; the result is keyed by timestamp
+                val smoothed = activePlugin.activeSmoothing
+                    .smooth(values.map { InMemoryGlucoseValue(it.timestamp, it.value, it.trendArrow, sourceSensor = it.sourceSensor) }.toMutableList())
+                    .associate { it.timestamp to it.smoothed }
+                val items = values.map { BgItemData(it, smoothed[it.timestamp]) }
+                _uiState.update { it.copy(values = items, isLoading = false) }
             } catch (e: Exception) {
                 aapsLogger.error(LTag.UI, "Failed to load BG values", e)
                 _uiState.update { it.copy(isLoading = false) }
@@ -69,6 +77,10 @@ class BgViewModel(
 
 @Immutable
 data class BgUiState(
-    val values: List<GV> = emptyList(),
+    val values: List<BgItemData> = emptyList(),
     val isLoading: Boolean = true
 )
+
+/** A glucose value with its smoothed value, or null when smoothing gave none. */
+@Immutable
+data class BgItemData(val gv: GV, val smoothed: Double?)
