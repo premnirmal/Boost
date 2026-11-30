@@ -644,8 +644,9 @@ private fun GlucoseChartContent(
             // Leave 10% below and 20% above the visible readings and predictions.
             val visibleValues = (sorted + rawSorted).map { it.value } +
                 visiblePredictions.sliceByMillis(viewportStartMillis, viewportEndMillis) { it.timestamp }.map { it.value }
-            val yMin = 0.9 * (visibleValues.minOrNull() ?: lowMark)
-            val yMax = 1.2 * (visibleValues.maxOrNull() ?: highMark)
+            // The axis always reaches the low and high marks, so the target band stays visible
+            val yMin = minOf(0.9 * (visibleValues.minOrNull() ?: lowMark), lowMark)
+            val yMax = maxOf(1.2 * (visibleValues.maxOrNull() ?: highMark), highMark)
             val ySpan = (yMax - yMin).coerceAtLeast(0.1)
 
             fun xFor(millis: Long): Float =
