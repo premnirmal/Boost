@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,14 +15,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.aaps.core.data.configuration.Constants
 import app.aaps.core.graph.vico.Square
 import app.aaps.core.interfaces.overview.graph.GraphConfig
 import app.aaps.core.interfaces.overview.graph.GraphDataPoint
 import app.aaps.core.ui.CoreUiStrings
-import app.aaps.core.ui.compose.AapsSpacing
 import app.aaps.core.ui.compose.LocalAapsIsDark
 import app.aaps.core.ui.compose.LocalDateUtil
 import app.aaps.core.ui.compose.stringResource
@@ -68,7 +68,7 @@ fun HeartRateGraph(
     }
 
     Column(
-        modifier = modifier.fillMaxWidth().padding(top = AapsSpacing.medium)
+        modifier = modifier.fillMaxWidth()
     ) {
         if (hasVisibleReadings) {
             val scrollState = rememberVicoScrollState(scrollEnabled = false, initialScroll = Scroll.Absolute.Start)
@@ -84,7 +84,11 @@ fun HeartRateGraph(
                 zoomState = zoomState,
                 derivedTimeRange = timeRange,
                 nowTimestamp = nowTimestamp,
-                modifier = Modifier.fillMaxWidth().height(height)
+                modifier = Modifier.fillMaxWidth().height(height),
+                // Same label size, colour and grid as the glucose chart above, with labels over the plot so the edges line up
+                colors = rememberActivityGraphColors().let { it.copy(grid = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)) },
+                labelsInside = true,
+                labelSize = 10.sp
             )
         } else {
             Box(
@@ -145,7 +149,9 @@ fun ActivityGraph(
     modifier: Modifier = Modifier,
     visibleRange: Pair<Double, Double>? = null,
     inspect: GraphInspectState = remember { GraphInspectState() },
-    colors: ActivityGraphColors = rememberActivityGraphColors()
+    colors: ActivityGraphColors = rememberActivityGraphColors(),
+    labelsInside: Boolean = false,
+    labelSize: TextUnit = TextUnit.Unspecified
 ) {
     val (minTimestamp, maxTimestamp) = derivedTimeRange ?: run {
         val now = LocalDateUtil.current.now()
@@ -228,10 +234,10 @@ fun ActivityGraph(
                 rangeProvider = rightRange,
                 verticalAxisPosition = Axis.Position.Vertical.End
             ),
-            startAxis = rememberActivityGraphStartAxis(colors.label, colors.grid),
+            startAxis = rememberActivityGraphStartAxis(colors.label, colors.grid, labelsInside, labelSize),
             endAxis = VerticalAxis.rememberEnd(
                 line = null,
-                label = rememberTextComponent(style = TextStyle(color = colors.heartRate)),
+                label = rememberTextComponent(style = TextStyle(color = colors.heartRate, fontSize = labelSize)),
                 horizontalLabelPosition = VerticalAxis.HorizontalLabelPosition.Inside,
                 tick = null,
                 guideline = null,
@@ -240,7 +246,7 @@ fun ActivityGraph(
             bottomAxis = HorizontalAxis.rememberBottom(
                 valueFormatter = timeFormatter,
                 itemPlacer = bottomAxisItemPlacer,
-                label = rememberTextComponent(style = TextStyle(color = colors.label)),
+                label = rememberTextComponent(style = TextStyle(color = colors.label, fontSize = labelSize)),
                 guideline = LineComponent(fill = Fill(colors.grid))
             ),
             decorations = remember(nowLine, inspectLine) { listOfNotNull(nowLine, inspectLine) },
@@ -287,10 +293,22 @@ internal fun rememberActivityGraphRange(
 }
 
 @Composable
-internal fun rememberActivityGraphStartAxis(labelColor: Color, gridColor: Color) = VerticalAxis.rememberStart(
-    label = rememberTextComponent(
-        style = TextStyle(color = labelColor),
+internal fun rememberActivityGraphStartAxis(
+    labelColor: Color,
+    gridColor: Color,
+    labelsInside: Boolean = false,
+    labelSize: TextUnit = TextUnit.Unspecified
+): VerticalAxis<Axis.Position.Vertical.Start> {
+    val label = rememberTextComponent(
+        style = TextStyle(color = labelColor, fontSize = labelSize),
         minWidth = TextComponent.MinWidth.fixed(30.dp)
-    ),
-    guideline = LineComponent(fill = Fill(gridColor))
-)
+    )
+    val guideline = LineComponent(fill = Fill(gridColor))
+    val position = if (labelsInside) VerticalAxis.HorizontalLabelPosition.Inside else VerticalAxis.HorizontalLabelPosition.Outside
+    // Inside labels have no axis line or ticks, the numbers are enough
+    return if (labelsInside) {
+        VerticalAxis.rememberStart(label = label, horizontalLabelPosition = position, line = null, tick = null, guideline = guideline)
+    } else {
+        VerticalAxis.rememberStart(label = label, horizontalLabelPosition = position, guideline = guideline)
+    }
+}
