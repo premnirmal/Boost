@@ -72,6 +72,7 @@ import app.aaps.core.interfaces.pump.PumpStatusProvider
 import app.aaps.core.interfaces.pump.PumpSync
 import app.aaps.core.interfaces.pump.PumpWithConcentration
 import app.aaps.core.interfaces.pump.TemporaryBasalStorage
+import app.aaps.core.interfaces.pump.emulator.PumpEmulators
 import app.aaps.core.interfaces.queue.CommandQueue
 import app.aaps.core.interfaces.receivers.ReceiverStatusStore
 import app.aaps.core.interfaces.resources.ResourceHelper
@@ -547,6 +548,9 @@ interface AppRootGraph : MetroViewModelMultibindings {
 
             /** Extra external options to report enabled. `ExternalOptionsOverride.NONE` in production. */
             @Provides externalOptionsOverride: ExternalOptionsOverride,
+
+            /** Emulated pumps kept across graph rebuilds by the caller. */
+            @Provides pumpEmulators: PumpEmulators,
 
             @Includes coreObjects: CoreObjectsGraph
         ): AppRootGraph
