@@ -30,7 +30,6 @@ abstract class AbstractOmnipodUiTest : AbstractPumpUiTest() {
         scenario.pair()
         scenario.checkLinkClosed()
         assertWithMessage("fault").that(scenario.control.setOutOfRange(true)).isTrue()
-        scenario.shortenQueueConnectionLimit()
 
         val activity = ActivityScenario.launch(ComposeMainActivity::class.java)
         try {
