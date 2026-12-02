@@ -392,7 +392,7 @@ private fun TrioOverviewContent(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(AapsSpacing.medium),
+                .padding(horizontal = AapsSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(AapsSpacing.medium)
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -648,7 +648,7 @@ private fun TrioBgGlow(
             x = center.x + size.width * glowOffset,
             y = center.y
         )
-        val radius = size.width * 0.72f * glowScale
+        val radius = size.width * 0.62f * glowScale
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(

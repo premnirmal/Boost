@@ -85,6 +85,7 @@ import app.aaps.core.ui.R as CoreUiR
 import app.aaps.ui.compose.overview.graphs.GraphViewModel
 import app.aaps.ui.compose.overview.graphs.ChartConfig
 import app.aaps.ui.compose.overview.graphs.allPoints
+import app.aaps.ui.compose.overview.graphs.chartTimeTicks
 import app.aaps.ui.compose.overview.graphs.graphClockChanges
 import app.aaps.ui.R
 import kotlinx.coroutines.Job
@@ -694,10 +695,7 @@ private fun GlucoseChartContent(
             }
 
             // Time grid lines; spacing adapts to keep lines roughly a finger apart
-            val tickIntervalMillis = chooseTimeGridInterval(viewportDurationMillis, chartWidth)
-            var tick = (viewportStartMillis / tickIntervalMillis) * tickIntervalMillis
-            if (tick < viewportStartMillis) tick += tickIntervalMillis
-            while (tick <= viewportEndMillis) {
+            for (tick in chartTimeTicks(viewportStartMillis, viewportEndMillis, chartWidth)) {
                 val x = xFor(tick)
                 if (tick !in clockChanges) {
                     drawLine(
@@ -709,7 +707,6 @@ private fun GlucoseChartContent(
                 }
                 val label = textMeasurer.measure(dateUtil.timeString(tick), style = TextStyle(fontSize = 10.sp, color = labelColor))
                 drawText(label, topLeft = Offset(x - label.size.width / 2f, iobBottom + BOTTOM_LABEL_GAP.toPx()))
-                tick += tickIntervalMillis
             }
 
             // Current time line.
@@ -1200,25 +1197,6 @@ private fun chooseYGridStep(span: Double): Double = when {
     span <= 20.0  -> 2.0
     span <= 120.0 -> 20.0
     else          -> 50.0
-}
-
-// Candidate spacings for the vertical time grid, smallest first.
-private val TIME_GRID_INTERVALS_MILLIS = longArrayOf(
-    5 * 60_000L,
-    15 * 60_000L,
-    30 * 60_000L,
-    HOUR_MILLIS,
-    2 * HOUR_MILLIS,
-    4 * HOUR_MILLIS,
-    8 * HOUR_MILLIS,
-    12 * HOUR_MILLIS,
-    24 * HOUR_MILLIS,
-)
-
-// Pick the smallest interval that keeps grid lines at least ~120px apart for the current zoom.
-private fun chooseTimeGridInterval(durationMillis: Long, widthPx: Float): Long {
-    val minimumInterval = (durationMillis * (120f / widthPx.coerceAtLeast(1f))).toLong()
-    return TIME_GRID_INTERVALS_MILLIS.firstOrNull { it >= minimumInterval } ?: TIME_GRID_INTERVALS_MILLIS.last()
 }
 
 /** What a tap on the chart has selected: a glucose reading or a bolus dose. */

@@ -16,6 +16,7 @@ import app.aaps.core.interfaces.notifications.NotificationAction
 import app.aaps.core.interfaces.notifications.NotificationId
 import app.aaps.core.interfaces.notifications.NotificationLevel
 import app.aaps.core.interfaces.rx.AapsSchedulers
+import app.aaps.core.interfaces.ui.IconsProvider
 import app.aaps.core.interfaces.utils.DateUtil
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.keys.interfaces.TextRef
@@ -58,7 +59,8 @@ class CarelevoAlarmNotifier @Inject constructor(
     private val dateUtil: DateUtil,
     private val notificationManager: app.aaps.core.interfaces.notifications.NotificationManager,
     private val preferences: Preferences,
-    private val alarmActionHandler: CarelevoAlarmActionHandler
+    private val alarmActionHandler: CarelevoAlarmActionHandler,
+    private val iconsProvider: IconsProvider
 ) {
 
     private val disposables = CompositeDisposable()
@@ -216,7 +218,7 @@ class CarelevoAlarmNotifier @Inject constructor(
         contentIntent: PendingIntent
     ): Notification {
         return NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(app.aaps.core.ui.R.drawable.notif_icon)
+            .setSmallIcon(iconsProvider.getNotificationIcon())
             .setContentTitle(title)
             .setContentText(description)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

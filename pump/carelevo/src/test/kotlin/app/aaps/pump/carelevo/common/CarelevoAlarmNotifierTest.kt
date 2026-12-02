@@ -8,9 +8,11 @@ import app.aaps.core.interfaces.notifications.NotificationId
 import app.aaps.core.interfaces.notifications.NotificationLevel
 import app.aaps.core.interfaces.notifications.NotificationManager
 import app.aaps.core.interfaces.rx.AapsSchedulers
+import app.aaps.core.interfaces.ui.IconsProvider
 import app.aaps.core.interfaces.utils.DateUtil
 import app.aaps.core.keys.interfaces.IntPreferenceKey
 import app.aaps.core.keys.interfaces.Preferences
+import app.aaps.core.ui.R as CoreUiR
 import app.aaps.pump.carelevo.common.keys.CarelevoIntPreferenceKey
 import app.aaps.pump.carelevo.domain.model.alarm.CarelevoAlarmInfo
 import app.aaps.pump.carelevo.domain.type.AlarmCause
@@ -73,6 +75,7 @@ class CarelevoAlarmNotifierTest {
     private lateinit var notificationManager: NotificationManager
     private lateinit var preferences: Preferences
     private lateinit var alarmActionHandler: CarelevoAlarmActionHandler
+    private val iconsProvider: IconsProvider = mock()
 
     private lateinit var sut: CarelevoAlarmNotifier
 
@@ -106,6 +109,7 @@ class CarelevoAlarmNotifierTest {
         whenever(aapsSchedulers.io).thenReturn(Schedulers.trampoline())
         whenever(aapsSchedulers.main).thenReturn(Schedulers.trampoline())
         whenever(dateUtil.now()).thenReturn(1_000_000L)
+        whenever(iconsProvider.getNotificationIcon()).thenReturn(CoreUiR.drawable.ic_notif_trio)
 
         sut = CarelevoAlarmNotifier(
             context = context,
@@ -114,7 +118,8 @@ class CarelevoAlarmNotifierTest {
             dateUtil = dateUtil,
             notificationManager = notificationManager,
             preferences = preferences,
-            alarmActionHandler = alarmActionHandler
+            alarmActionHandler = alarmActionHandler,
+            iconsProvider = iconsProvider
         )
     }
 
@@ -400,6 +405,7 @@ class CarelevoAlarmNotifierTest {
         sut.showNotification(alarm(AlarmCause.ALARM_WARNING_PUMP_CLOGGED))
 
         assertThat(systemNmShadow().allNotifications).isNotEmpty()
+        assertThat(systemNmShadow().allNotifications.single().smallIcon.resId).isEqualTo(CoreUiR.drawable.ic_notif_trio)
     }
 
     @Test

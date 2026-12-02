@@ -32,6 +32,7 @@ import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -129,11 +130,48 @@ class HeartRateGraphTest {
         }
     }
 
-    private fun setContent(enabled: Boolean) {
+    @Test
+    fun heartRateUsesTheFullGlucosePlotWidthWhilePanningAndZooming() {
+        val hour = 3_600_000L
+        val start = now - 6 * hour + 30_001L
+        val range = mutableStateOf(start to start + 6 * hour)
+        val first = start + 2 * hour
+        val last = start + 4 * hour
+        data.value = HeartRateGraphData(listOf(listOf(GraphDataPoint(first, 70.0), GraphDataPoint(last, 85.0))))
+        whenever(viewModel.heartRateGraphFlow).thenReturn(data)
+        setContent(enabled = true, range = { range.value })
+
+        fun assertAligned() {
+            compose.waitUntil(timeoutMillis = 5000L) {
+                val pixels = compose.onNodeWithTag("heart-rate").captureToImage().toPixelMap()
+                val columns = (0 until pixels.width).filter { x ->
+                    (0 until pixels.height).any { y ->
+                        val color = pixels[x, y]
+                        color.red > 0.35f && color.red > color.green * 2f && color.red > color.blue * 1.25f
+                    }
+                }
+                val (min, max) = range.value
+                val expectedFirst = (first - min).toDouble() / (max - min) * pixels.width
+                val expectedLast = (last - min).toDouble() / (max - min) * pixels.width
+                columns.isNotEmpty() &&
+                    abs(columns.first() - expectedFirst) <= 2 &&
+                    abs(columns.last() - expectedLast) <= 2
+            }
+        }
+
+        assertAligned()
+        compose.runOnIdle { range.value = start + hour / 2 to start + 6 * hour + hour / 2 }
+        assertAligned()
+        compose.runOnIdle { range.value = start + hour to start + 5 * hour }
+        assertAligned()
+    }
+
+    private fun setContent(enabled: Boolean, range: () -> Pair<Long, Long> = { timeRange }) {
         val dateUtil: DateUtil = mock()
         val decimalFormatter: DecimalFormatter = mock()
         whenever(viewModel.bgReadingsFlow).thenReturn(MutableStateFlow(emptyList()))
         whenever(dateUtil.now()).thenReturn(now)
+        whenever(dateUtil.timeString(any<Long>())).thenReturn("12:00")
         whenever(decimalFormatter.to0Decimal(any())).thenAnswer { it.getArgument<Double>(0).toInt().toString() }
         compose.setContent {
             CompositionLocalProvider(
@@ -141,7 +179,7 @@ class HeartRateGraphTest {
                 LocalDecimalFormatter provides decimalFormatter
             ) {
                 AapsTheme(uiMode = UiMode.LIGHT) {
-                    HeartRateGraph(viewModel, enabled, timeRange, now, Modifier.testTag("heart-rate"))
+                    HeartRateGraph(viewModel, enabled, range(), now, Modifier.testTag("heart-rate"))
                 }
             }
         }

@@ -393,7 +393,9 @@ class ComposeMainActivity : MetroAppCompatActivity() {
             pumpCommunicationStatus = pumpCommunicationStatus,
             // The two per-build bitmaps the shared root cannot paint itself.
             appIcon = { modifier -> Image(painterResource(iconsProvider.getIcon()), null, modifier) },
-            splashLogo = { modifier -> Image(painterResource(CoreUiR.drawable.splash_logo), null, modifier) },
+            splashLogo = { modifier ->
+                Image(painterResource(if (config.TRIO) iconsProvider.getIcon() else CoreUiR.drawable.splash_logo), null, modifier)
+            },
             // The Activity keeps a reference so an incoming intent can route without the composition.
             onNavControllerReady = { navController = it },
             onClose = { finish() },

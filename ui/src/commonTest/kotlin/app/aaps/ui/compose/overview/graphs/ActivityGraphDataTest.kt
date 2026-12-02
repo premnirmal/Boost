@@ -43,6 +43,31 @@ class ActivityGraphDataTest {
     }
 
     @Test
+    fun fullWidthChartsKeepSubMinutePositionsAndExactWindowEdges() {
+        val range = 30_001L to 150_002L
+        val readings = listOf(
+            GraphDataPoint(30_000L, 60.0),
+            GraphDataPoint(60_001L, 70.0),
+            GraphDataPoint(150_002L, 80.0),
+            GraphDataPoint(150_003L, 90.0)
+        )
+
+        assertEquals(
+            listOf(0.5 to 70.0, (120_001 / 60000.0) to 80.0),
+            projectActivityPoints(readings, range, preciseTime = true)
+        )
+    }
+
+    @Test
+    fun fullWidthChartsShareTimeTicksWhilePanningAndZooming() {
+        val hour = 3_600_000L
+        assertEquals(listOf(hour, 2 * hour, 3 * hour, 4 * hour, 5 * hour, 6 * hour), chartTimeTicks(30_001L, 6 * hour + 30_001L, 1080f))
+        assertEquals(listOf(2 * hour, 3 * hour, 4 * hour, 5 * hour, 6 * hour, 7 * hour), chartTimeTicks(hour + 30_001L, 7 * hour + 30_001L, 1080f))
+        assertEquals(listOf(0L, hour / 2, hour), chartTimeTicks(0L, hour, 300f))
+        assertEquals(listOf(0L, hour / 4, hour / 2), chartTimeTicks(0L, hour / 2, 300f))
+    }
+
+    @Test
     fun heartRateUsesTheBoostRedShadesInBothThemes() {
         assertEquals(Color(0xFF880E4F), activityHeartRateColor(isDark = false))
         assertEquals(Color(0xFFFF6B81), activityHeartRateColor(isDark = true))

@@ -9,6 +9,7 @@ import app.aaps.core.interfaces.notifications.DoNotDisturbRule
 import app.aaps.core.interfaces.notifications.NotificationHolder
 import app.aaps.core.interfaces.resources.ResourceHelper
 import app.aaps.core.interfaces.ui.CarbSuggestionActions
+import app.aaps.core.interfaces.ui.IconsProvider
 import app.aaps.core.keys.BooleanKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.plugins.aps.R
@@ -37,7 +38,8 @@ class AndroidLoopNotifier(
     private val rh: ResourceHelper,
     private val preferences: Preferences,
     private val notificationHolder: NotificationHolder,
-    private val carbSuggestionActions: CarbSuggestionActions
+    private val carbSuggestionActions: CarbSuggestionActions,
+    private val iconsProvider: IconsProvider
 ) : LoopNotifier {
 
     private val notificationManager
@@ -101,7 +103,7 @@ class AndroidLoopNotifier(
             if (DoNotDisturbRule.staysQuiet(preferences.get(BooleanKey.AlertOverrideDoNotDisturb), notificationManager.currentInterruptionFilter)) SILENT_CHANNEL_ID
             else CHANNEL_ID
         )
-            .setSmallIcon(app.aaps.core.ui.R.drawable.notif_icon)
+            .setSmallIcon(iconsProvider.getNotificationIcon())
             .setContentTitle(title)
             .setContentText(text)
             .setAutoCancel(true)
@@ -111,7 +113,7 @@ class AndroidLoopNotifier(
 
     private fun ignoreAction(label: Int, fallback: String, minutes: Int, requestCode: Int) =
         NotificationCompat.Action(
-            app.aaps.core.ui.R.drawable.ic_notif_aaps,
+            iconsProvider.getNotificationIcon(),
             rh.gs(label, fallback),
             carbSuggestionActions.ignoreFor(minutes = minutes, requestCode = requestCode)
         )

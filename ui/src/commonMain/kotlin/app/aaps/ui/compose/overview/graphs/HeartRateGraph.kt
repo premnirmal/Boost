@@ -28,6 +28,7 @@ import app.aaps.core.ui.compose.LocalAapsIsDark
 import app.aaps.core.ui.compose.LocalDateUtil
 import app.aaps.core.ui.compose.stringResource
 import com.patrykandpatrick.vico.compose.cartesian.Scroll
+import com.patrykandpatrick.vico.compose.cartesian.CartesianDrawingContext
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
 import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
@@ -37,8 +38,10 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.patrykandpatrick.vico.compose.cartesian.axis.Axis
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisTickComponent
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
@@ -50,6 +53,7 @@ import com.patrykandpatrick.vico.compose.common.component.rememberTextComponent
 import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToLong
 
 @Composable
 fun HeartRateGraph(
@@ -137,7 +141,11 @@ fun rememberActivityGraphColors(): ActivityGraphColors {
 
 private val ActivityAxisScaleKey = ExtraStore.Key<Pair<CartesianLayerRangeProvider, CartesianLayerRangeProvider>>()
 
-/** The Boost activity renderer, shared with Trio. Steps and heart rate keep separate axes and HR gaps. */
+/**
+ * The Boost activity renderer, shared with Trio. Steps and heart rate keep separate axes and HR gaps.
+ *
+ * @param labelsInside uses a full-width time axis with exact timestamps to match Trio's Canvas glucose chart.
+ */
 @Composable
 fun ActivityGraph(
     heartRateSegments: List<List<GraphDataPoint>>,
@@ -157,13 +165,14 @@ fun ActivityGraph(
         val now = LocalDateUtil.current.now()
         (now - Constants.GRAPH_TIME_RANGE_HOURS * 60 * 60 * 1000L) to now
     }
-    val maxX = remember(minTimestamp, maxTimestamp) { timestampToX(maxTimestamp, minTimestamp) }
-    val stableTimeRange = remember(minTimestamp / 60000, maxTimestamp / 60000) { minTimestamp to maxTimestamp }
-    val hrSegments = remember(heartRateSegments, stableTimeRange) {
-        projectHeartRateSegments(heartRateSegments, stableTimeRange)
+    val maxX = if (labelsInside) (maxTimestamp - minTimestamp) / 60000.0 else timestampToX(maxTimestamp, minTimestamp)
+    val roundedTimeRange = remember(minTimestamp / 60000, maxTimestamp / 60000) { minTimestamp to maxTimestamp }
+    val stableTimeRange = if (labelsInside) minTimestamp to maxTimestamp else roundedTimeRange
+    val hrSegments = remember(heartRateSegments, stableTimeRange, labelsInside) {
+        projectHeartRateSegments(heartRateSegments, stableTimeRange, preciseTime = labelsInside)
     }
     val hrPoints = remember(hrSegments) { hrSegments.flatten() }
-    val stepsPoints = remember(steps, stableTimeRange) { projectActivityPoints(steps, stableTimeRange) }
+    val stepsPoints = remember(steps, stableTimeRange, labelsInside) { projectActivityPoints(steps, stableTimeRange, preciseTime = labelsInside) }
     val hasHr = hrPoints.size >= 2
     val hasSteps = stepsPoints.size >= 2
     val leftPoints = if (hasSteps) stepsPoints else if (hasHr) hrPoints else emptyList()
@@ -181,9 +190,7 @@ fun ActivityGraph(
                 listOf(leftData, rightData).forEach { segments ->
                     lineModel {
                         series(x = normalizerX(maxX), y = NORMALIZER_Y)
-                        if (segments.isEmpty()) {
-                            series(x = listOf(0.0, 1.0), y = listOf(0.0, 0.0))
-                        } else segments.forEach { points ->
+                        segments.forEach { points ->
                             series(x = points.map { it.first }, y = points.map { it.second })
                         }
                     }
@@ -209,7 +216,11 @@ fun ActivityGraph(
             interpolator = Square
         )
     }
-    val normalizerLine = remember { createNormalizerLine() }
+    // Trio's Canvas glucose chart has no point padding. Keep the shared Vico padding only for Boost.
+    val normalizerLine = remember(labelsInside) {
+        if (labelsInside) LineCartesianLayer.Line(fill = LineCartesianLayer.LineFill.single(Fill(Color.Transparent)), areaFill = null)
+        else createNormalizerLine()
+    }
     val leftLines = remember(leftData, hasSteps, hrLine, stepsLine, normalizerLine) {
         listOf(normalizerLine) + List(maxOf(leftData.size, 1)) { if (hasSteps) stepsLine else hrLine }
     }
@@ -217,63 +228,98 @@ fun ActivityGraph(
         listOf(normalizerLine) + List(maxOf(rightData.size, 1)) { hrLine }
     }
     val hasRightAxis = rightPoints.isNotEmpty()
-    val timeFormatter = rememberTimeFormatter(minTimestamp)
-    val bottomAxisItemPlacer = rememberBottomAxisItemPlacer(minTimestamp)
-    val nowLine = rememberNowLine(minTimestamp, nowTimestamp, colors.nowLine)
+    val dateUtil = LocalDateUtil.current
+    val timeFormatter = if (labelsInside) remember(minTimestamp, dateUtil) {
+        CartesianValueFormatter { _, value, _ -> dateUtil.timeString(minTimestamp + (value * 60000).roundToLong()) }
+    } else rememberTimeFormatter(minTimestamp)
+    val bottomAxisItemPlacer = if (labelsInside) remember(minTimestamp, maxTimestamp) {
+        object : HorizontalAxis.ItemPlacer by HorizontalAxis.ItemPlacer.aligned(addExtremeLabelPadding = false) {
+            override fun getLabelValues(
+                context: CartesianDrawingContext,
+                visibleXRange: ClosedFloatingPointRange<Double>,
+                fullXRange: ClosedFloatingPointRange<Double>,
+                maxLabelWidth: Float
+            ): List<Double> =
+                chartTimeTicks(minTimestamp, maxTimestamp, context.layerBounds.width)
+                    .map { (it - minTimestamp) / 60000.0 }
+        }
+    } else rememberBottomAxisItemPlacer(minTimestamp)
+    val nowLine = if (labelsInside) remember(minTimestamp, nowTimestamp, colors.nowLine) {
+        NowLine((nowTimestamp - minTimestamp) / 60000.0, colors.nowLine)
+    } else rememberNowLine(minTimestamp, nowTimestamp, colors.nowLine)
     val inspectLine = rememberInspectLine(inspect)
 
-    CartesianChartHost(
-        chart = rememberCartesianChart(
-            rememberLineCartesianLayer(
-                lineProvider = LineCartesianLayer.LineProvider.series(leftLines),
-                rangeProvider = leftRange,
-                verticalAxisPosition = Axis.Position.Vertical.Start
-            ),
-            rememberLineCartesianLayer(
-                lineProvider = LineCartesianLayer.LineProvider.series(rightLines),
-                rangeProvider = rightRange,
-                verticalAxisPosition = Axis.Position.Vertical.End
-            ),
-            startAxis = rememberActivityGraphStartAxis(colors.label, colors.grid, labelsInside, labelSize),
-            endAxis = VerticalAxis.rememberEnd(
-                line = null,
-                label = rememberTextComponent(style = TextStyle(color = colors.heartRate, fontSize = labelSize)),
-                horizontalLabelPosition = VerticalAxis.HorizontalLabelPosition.Inside,
-                tick = null,
-                guideline = null,
-                itemPlacer = remember(hasRightAxis) { if (hasRightAxis) VerticalAxis.ItemPlacer.step() else NoLabelsAxisItemPlacer }
-            ),
-            bottomAxis = HorizontalAxis.rememberBottom(
-                valueFormatter = timeFormatter,
-                itemPlacer = bottomAxisItemPlacer,
-                label = rememberTextComponent(style = TextStyle(color = colors.label, fontSize = labelSize)),
-                guideline = LineComponent(fill = Fill(colors.grid))
-            ),
-            decorations = remember(nowLine, inspectLine) { listOfNotNull(nowLine, inspectLine) },
-            getXStep = { _, _, _ -> 1.0 },
-            marker = SilentInspectMarker,
-            markerVisibilityListener = inspect.visibilityListener,
-            markerController = inspect.controller
+    val chart = rememberCartesianChart(
+        rememberLineCartesianLayer(
+            lineProvider = LineCartesianLayer.LineProvider.series(leftLines),
+            rangeProvider = leftRange,
+            verticalAxisPosition = Axis.Position.Vertical.Start
         ),
-        modelProducer = modelProducer,
-        modifier = modifier,
-        scrollState = scrollState,
-        zoomState = zoomState
+        rememberLineCartesianLayer(
+            lineProvider = LineCartesianLayer.LineProvider.series(rightLines),
+            rangeProvider = rightRange,
+            verticalAxisPosition = Axis.Position.Vertical.End
+        ),
+        startAxis = rememberActivityGraphStartAxis(colors.label, colors.grid, labelsInside, labelSize),
+        endAxis = VerticalAxis.rememberEnd(
+            line = null,
+            label = rememberTextComponent(style = TextStyle(color = colors.heartRate, fontSize = labelSize)),
+            horizontalLabelPosition = VerticalAxis.HorizontalLabelPosition.Inside,
+            tick = null,
+            guideline = null,
+            itemPlacer = remember(hasRightAxis) { if (hasRightAxis) VerticalAxis.ItemPlacer.step() else NoLabelsAxisItemPlacer }
+        ),
+        bottomAxis = HorizontalAxis.rememberBottom(
+            tick = if (labelsInside) null else rememberAxisTickComponent(),
+            valueFormatter = timeFormatter,
+            itemPlacer = bottomAxisItemPlacer,
+            label = rememberTextComponent(style = TextStyle(color = colors.label, fontSize = labelSize)),
+            guideline = LineComponent(fill = Fill(colors.grid))
+        ),
+        decorations = remember(nowLine, inspectLine) { listOfNotNull(nowLine, inspectLine) },
+        getXStep = { _, _, _ -> 1.0 },
+        marker = SilentInspectMarker,
+        markerVisibilityListener = inspect.visibilityListener,
+        markerController = inspect.controller
     )
+    if (labelsInside) {
+        CartesianChartHost(
+            chart = chart,
+            modelProducer = modelProducer,
+            modifier = modifier,
+            scrollState = scrollState,
+            zoomState = zoomState,
+            animationSpec = null
+        )
+    } else {
+        CartesianChartHost(
+            chart = chart,
+            modelProducer = modelProducer,
+            modifier = modifier,
+            scrollState = scrollState,
+            zoomState = zoomState
+        )
+    }
 }
 
-internal fun projectActivityPoints(data: List<GraphDataPoint>, timeRange: Pair<Long, Long>): List<Pair<Double, Double>> {
-    val maxX = timestampToX(timeRange.second, timeRange.first)
-    return data.map { timestampToX(it.timestamp, timeRange.first) to it.value }
+internal fun projectActivityPoints(
+    data: List<GraphDataPoint>,
+    timeRange: Pair<Long, Long>,
+    preciseTime: Boolean = false
+): List<Pair<Double, Double>> {
+    fun x(timestamp: Long) = if (preciseTime) (timestamp - timeRange.first) / 60000.0 else timestampToX(timestamp, timeRange.first)
+    val maxX = x(timeRange.second)
+    return data.map { x(it.timestamp) to it.value }
         .filter { it.first in 0.0..maxX }
         .sortedBy { it.first }
 }
 
 internal fun projectHeartRateSegments(
     segments: List<List<GraphDataPoint>>,
-    timeRange: Pair<Long, Long>
+    timeRange: Pair<Long, Long>,
+    preciseTime: Boolean = false
 ): List<List<Pair<Double, Double>>> =
-    segments.map { projectActivityPoints(it, timeRange) }.filter { it.isNotEmpty() }
+    segments.map { projectActivityPoints(it, timeRange, preciseTime) }.filter { it.isNotEmpty() }
 
 internal fun List<Pair<Double, Double>>.inWindow(window: Pair<Double, Double>?): List<Pair<Double, Double>> =
     if (window == null) this else filter { it.first in window.first..window.second }
