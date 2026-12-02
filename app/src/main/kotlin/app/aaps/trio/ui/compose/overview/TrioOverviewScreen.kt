@@ -392,7 +392,7 @@ private fun TrioOverviewContent(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = AapsSpacing.medium),
+                .padding(bottom = AapsSpacing.medium, start = AapsSpacing.medium, end = AapsSpacing.medium, top = AapsSpacing.small),
             verticalArrangement = Arrangement.spacedBy(AapsSpacing.medium)
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
