@@ -716,7 +716,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
     private val postExerciseMinDuration; get() = preferences.getBoostDosing(IntKey.ApsBoostPostExerciseMinDuration)
 
     // ---- Feed-health edge detection (F4/F6) ----
-    // HR: fresh→dark transitions + one waking-hours notification per dark episode.
+    // HR: fresh-to-dark transitions, reason-line only (no notification).
     private val hrFeedDarkTracker = HrFeedDarkTracker()
     // Steps: boostSteps_feed transitions, reason-line only (no notification).
     @Volatile private var lastStepsFeed: String? = null
@@ -2246,22 +2246,10 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 )
                 it.hrSource_resolved = hrRes.active
                 it.hrSource_states = hrRes.note
-                // F4 phone side: edge-detect the whole feed going dark (anyFresh
-                // true→false) — one reason-line note naming the last device + age — and after 60
-                // consecutive dark minutes during 08:00-22:00 local, one low-priority notification
-                // per dark episode (the wear watchdog re-registers the sensor; this covers every
-                // other silent-death mode: BT drop, Garmin app dead, watch off wrist).
-                val darkEvent = hrFeedDarkTracker.onCycle(hrRes, now, java.time.LocalTime.now().hour)
-                darkEvent.wentDarkNote?.let { note ->
+                // Keep feed loss in the reason line and log, without a notification.
+                hrFeedDarkTracker.onCycle(hrRes)?.let { note ->
                     aapsLogger.warn(LTag.APS, note)
                     it.reason.append("$note; ")
-                }
-                if (darkEvent.raiseNotification) {
-                    notificationManager.post(
-                        NotificationId.BOOST_MESSAGE,
-                        "Boost: heart-rate feed has been dark for ${darkEvent.darkMinutes} min — check the watch/Garmin connection",
-                        level = NotificationLevel.LOW
-                    )
                 }
 
                 // auto-config breadcrumb, replayed EVERY cycle so it reaches Nightscout and

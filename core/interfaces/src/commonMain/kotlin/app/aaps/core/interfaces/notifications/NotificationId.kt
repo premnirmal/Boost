@@ -264,7 +264,7 @@ enum class NotificationId(
     BLUETOOTH_PERMISSION_MISSING(IMPORTANT, PUMP),
 
     // Boost: free-text messages from the Boost engine (settings reconciled, auto-configuration
-    // applied, heart-rate feed dark). Boost 3.4 posted these as USER_MESSAGE, which AAPS 4.0 removed.
+    // applied). Boost 3.4 posted these as USER_MESSAGE, which AAPS 4.0 removed.
     // allowMultiple, because the messages are independent and one must not replace another.
     // Appended at the END for the same reason as above.
     BOOST_MESSAGE(LOW, LOOP, allowMultiple = true),
