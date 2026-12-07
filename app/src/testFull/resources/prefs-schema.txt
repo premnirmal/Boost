@@ -186,7 +186,11 @@ boost_v5_aggression|DoubleKey|true
 boost_v5_aggressive_early_confirm|BooleanKey|true
 boost_v5_autoconfig_done|BooleanKey|true
 boost_v5_autoconfig_last_redrive_ms|LongNonKey|true
+boost_v5_autoconfig_last_rerun_ms|LongNonKey|true
+boost_v5_autoconfig_last_reset_ms|LongNonKey|true
 boost_v5_autoconfig_pending|StringKey|true
+boost_v5_autoconfig_rerun|ApsIntentKey|false
+boost_v5_autoconfig_reset|ApsIntentKey|false
 boost_v5_autoconfig_resolved_%s|BooleanComposedKey|true
 boost_v5_autoconfig_schema_version|IntNonKey|true
 boost_v5_autoconfig_summary|StringKey|true
@@ -278,10 +282,8 @@ diagonn_g8_address|DiaconnStringNonKey|true
 dura_ISF_weight|DoubleKey|true
 dynisf_adjust_sensitivity|BooleanKey|true
 eat_reminder|StringNonKey|false
-email_for_crash_report|StringKey|true
 enableBoostPercentScale|BooleanKey|true
 enableBoost_with_high_temptarget|BooleanKey|true
-enableCircadianISF|BooleanKey|true
 enableSMB_after_carbs|BooleanKey|true
 enableSMB_always|BooleanKey|true
 enableSMB_with_COB|BooleanKey|true

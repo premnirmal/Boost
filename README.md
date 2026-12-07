@@ -4,8 +4,60 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.3.3: the V6 meal logic and the Boost high temp, with each SMB sized by the
+This line is Boost 6.4.1: the V6 meal logic and the Boost high temp, with each SMB sized by the
 Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
+
+6.4.1 fixes faults in the lie-in failsafe and in the sleep detector. The lie-in failsafe switches
+Boost off in the morning while your step count stays below the lie-in step setting.
+
+In 6.4.0 the failsafe started at your night end moved later by your learned wake time, by up to 90
+minutes. With a night end of 07:00 and a learned wake near 09:00 it ran from 08:30, so from 07:00 to
+08:30 nothing held Boost off while you were still in bed, unless the sleep detector did. It now
+starts at the night end in your settings and ends where it did, 08:30 plus the lie-in hours in that
+example. In the added time, while your steps in the last hour stay below the setting, the inactivity raise
+is also held back and, with night mode on, night-mode SMB rules apply. Lie-in hours of 0 still switch
+the failsafe off.
+
+In 6.4.0 it also switched Boost off again whenever the steps of the last 60 minutes fell below the
+setting, so sitting still after breakfast read as still being in bed. Now, once steps taken after
+night end reach the setting, the failsafe stays off for the rest of that morning, also if you go
+back to bed. A restart of AAPS brings it back until steps clear it again. Steps taken before night
+end do not count.
+
+In the sleep detector, a watch that sends heart rate in a batch every 5 minutes, such as a Garmin,
+can send it just after the loop runs. The detector's 5-minute heart-rate average was then empty on
+every loop, so it could not confirm sleep and stayed awake all night. Now, when the last 5 minutes
+are empty but heart rate is still arriving, it averages the 5 minutes up to the newest reading, once
+for each batch, so with such a watch and a loop every 5 minutes the detector can find sleep again.
+With a loop that runs every minute this does not yet help. A watch that sends a reading every minute,
+or no heart rate at all, works as in 6.4.0. Otherwise it doses as 6.4.0.
+
+6.4.0 removes Circadian ISF. With it on, ISF was multiplied by a fixed curve that did not depend on
+the person: by 0.49 to 0.84 from 02:00 to 12:59, which gave more insulin, and by more than 1 at 13:00,
+14:00 and 23:00 to 01:59, which gave less. It was off by default. If you had it on, ISF no longer
+changes with the hour, so you get less insulin from 02:00 to 12:59 and more at 13:00 to 14:59 and
+23:00 to 01:59 than before.
+
+6.4.0 also adds two entries under Boost V6 Advanced settings. Reset auto-config values puts every
+auto-config setting that has been raised, by hand or by auto-config, back to its auto-config default,
+and leaves settings that have been lowered where they are. Re-run auto-config then sets the settings
+that are at their default from your last 14 days, as auto-config does on a new install, and keeps the
+others. A 60-minute cumulative cap that auto-config set is worked out again from the new caps. Re-run
+is allowed straight after a reset, or 5 days after auto-config last ran. Each first shows every
+setting with its value now and its new value, and changes nothing until you confirm. Max IOB, Boost
+max IOB and your other settings are not changed. Export your settings first if you may want your
+current values back.
+
+6.4.0 also keeps Boost on under its own post-exercise recovery target. That target is a high temp
+target, so in 6.3.3 it switched Boost off, and with "Enable SMB with high temp target" off there was
+no SMB at all, so the SMB Reduction Factor never acted. Now, inside the recovery window, every SMB is
+held to the Boost bolus cap times the SMB Reduction Factor and a temp basal above the current basal
+is multiplied by it. If you use Post-Exercise Recovery with "Allow Boost with High Temp Targets" and
+"Enable SMB with high temp target" both off, the defaults, this gives more insulin after exercise than
+6.3.3. With either of them on, SMBs already ran under the target and were not capped, so they are now
+smaller, and for everyone the temp basal under the target is lower than in 6.3.3. A temp target you
+set yourself still switches Boost off. 6.4.0 also ends the morning lie-in hold when no step source can be read. Otherwise it
+doses as 6.3.3.
 
 6.3.3 changes the default of Boost max IOB to 12 U, which makes Boost use your max IOB (up to 12 U), and stops
 auto-config copying max IOB into it. A value you set lower is kept. It also lets the committed cap go

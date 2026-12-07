@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name_trio" translatable="false">Trio</string>
     <string name="authorizationfailed">Authorization failed</string>
-    <string name="identification_not_set">Identification not set in dev mode</string>
     <string name="select">Select</string>
     <string name="set">Set</string>
     <string name="migrating_preferences">Migrating preferences…</string>
