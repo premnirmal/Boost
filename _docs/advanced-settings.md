@@ -1,6 +1,6 @@
 # Boost advanced settings
 
-This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.3.3.
+This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.1.
 To get there, open Config Builder, tap the cog next to Boost, and choose Advanced Settings. The
 screens are listed here in the order the app shows them.
 
@@ -27,8 +27,8 @@ value you set yourself is kept at the first setup, and the weekly check moves so
 
 ## Advanced Settings
 
-The first 15 settings come first. Then come the links to the next two screens, and then "Enable
-Circadian ISF" and "Allow Boost with High Temp Targets".
+The first 15 settings come first. Then come "Reset auto-config values" and "Re-run auto-config", the
+links to the next two screens, and then "Allow Boost with High Temp Targets".
 
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
@@ -47,7 +47,8 @@ Circadian ISF" and "Allow Boost with High Temp Targets".
 | Anticipatory pre-meal target | Off | On/off | Learns your usual meal times from V6 meal confirms and lowers the target before them. | On gives more insulin from the lead time until 45 minutes before a usual meal (15 minutes at the default). See the note below the table. |
 | Pre-meal target | 72 mg/dL (4.0 mmol/L) | 65–90 mg/dL (3.6–5.0 mmol/L) | The target used in the pre-meal window. | Lower gives more insulin before the meal. It is used only when it is below your current target. |
 | Pre-meal lead time (min) | 60 min | 30–90 min | How long before a learned meal the low target starts. It always ends 45 minutes before the meal. | Longer gives a longer window with the low target, so more insulin before the meal. Values below 55 minutes act as 55. |
-| Enable Circadian ISF | Off | On/off | Multiplies ISF by a fixed time-of-day curve. | See the note below the table. |
+| Reset auto-config values | – | Opens a screen | Shows each auto-config setting now and after a reset. On Reset, every setting that gives more insulin than its auto-config default goes back to that default, and settings that have been lowered stay where they are. | Less insulin or the same, never more. It records the reset, which allows Re-run straight away. |
+| Re-run auto-config | – | Opens a screen | Allowed straight after a reset while nothing is above its default, or 5 days after auto-config last ran. Shows each setting now and after. On Apply, the settings at their default are set from your last 14 days, as on a new install, and the others are kept. | Can raise or lower the settings at their default. While time low in the last 14 days is above auto-config's limit, the caps are not raised. A 60-minute cumulative cap that auto-config set follows the new caps. |
 | Allow Boost with High Temp Targets | Off | On/off | Keeps Boost active while a temp target above the DynISF normal target is running. | On keeps the Boost tiers and V6 meal doses running under a high temp target, so more insulin. Off switches Boost off for those cycles. |
 
 The acceleration primer starts in the observing state when glucose rises by at least 3 mg/dL
@@ -64,22 +65,9 @@ The pre-meal target needs a meal time seen at least 6 times on at least 4 differ
 last 60 days. It is not used in the night window, while asleep, while any temp target is running,
 after a recent low, or during exercise or post-exercise recovery.
 
-With "Enable Circadian ISF" on, ISF is multiplied by a value that depends on the hour. A value
-below 1 makes ISF stronger and gives more insulin. A value above 1 gives less.
-
-| Hour | ISF multiplied by |
-|---|---|
-| 02:00–12:59 | 0.49–0.84 (lowest, 0.49, at 08:00) |
-| 13:00 | 1.06 |
-| 14:00 | 1.34 |
-| 15:00–22:59 | 1.00 |
-| 23:00 | 1.82 |
-| 00:00–01:59 | 1.33, then 1.16 |
-
-"Allow Boost with High Temp Targets" also affects the post-exercise recovery target that Boost sets
-itself. With the default (off), the recovery target switches Boost off. Then only the plain oref
-SMB is left, and only if "Enable SMB with high temp target" is on (also off by default). So with
-default settings the recovery window gives no SMB at all.
+"Allow Boost with High Temp Targets" does not apply to the post-exercise recovery target that Boost
+sets itself. Boost stays on under that target, inside its window, with every SMB reduced (see Post-Exercise
+Recovery below). A temp target you set yourself still switches Boost off while this setting is off.
 
 ## Boost base-engine SMB sizing
 
@@ -157,8 +145,8 @@ only when your profile is at 100 %. Activity also damps V6's meal detection and 
 |---|---|---|---|---|
 | Enable Post-Exercise Recovery | Off | On/off | After exercise ends, sets a temp target and reduces SMBs for a recovery window. | On gives less insulin after exercise. The temp target is set only if no other temp target is running. V6's budget is halved in the window. |
 | Recovery Window Duration (hours) | 2 h | 0.5–8 h | Length of the recovery window. | Longer gives less insulin for longer. The exercise type changes it (see the table below). |
-| Recovery TempTarget | 144 mg/dL (8.0 mmol/L) | 90–200 mg/dL (5.0–11.1 mmol/L) | The temp target set for the window. 10 mg/dL (0.6 mmol/L) is added after strength exercise. | Higher gives less insulin. Any value above the DynISF normal target switches Boost off (see the note below). |
-| SMB Reduction Factor | 0.5 | 0–1.0 | Multiplies the Boost Scale Value and the Boost Bolus Cap in the window. | Lower gives smaller Boost tier doses. The exercise type changes it (see the table below), and it is kept between 0.1 and 1.0. |
+| Recovery TempTarget | 144 mg/dL (8.0 mmol/L) | 90–200 mg/dL (5.0–11.1 mmol/L) | The temp target set for the window. 10 mg/dL (0.6 mmol/L) is added after strength exercise. | Higher gives less insulin. Boost stays on under its own recovery target, with SMBs reduced (see the note below). |
+| SMB Reduction Factor | 0.5 | 0–1.0 | Multiplies the Boost Scale Value and the Boost Bolus Cap in the window. Under Boost's own recovery target it also caps every SMB at the Boost Bolus Cap times this factor and scales a temp basal above the current basal by it. | Lower gives smaller doses. The exercise type changes it (see the table below), and it is kept between 0.1 and 1.0. |
 | Minimum Exercise Duration (min) | 10 min | 1–120 min | Exercise must last this long before a recovery window starts. | Higher means short activity does not start a window. |
 
 The type of exercise that just ended changes the window and the factor. The type comes from heart rate when HR integration is on.
@@ -170,14 +158,17 @@ The type of exercise that just ended changes the window and the factor. The type
 | Light | × 0.5 | as set | × 1.4 |
 | Other activity | as set | as set | as set |
 
-With default settings the recovery target is above the DynISF normal target and above 100 mg/dL
-(5.6 mmol/L). So Boost is off and SMBs are off for the whole window, and only the temp basal works
-toward the target. The SMB Reduction Factor changes the dose only while Boost is active and SMBs
-are allowed. That is when you cancel the target by hand (the window and the factor carry on), or
-when both "Allow Boost with High Temp Targets" and "Enable SMB with high temp target" are on. If
-glucose rebounds after a low (lowest glucose in the last hour below 100 mg/dL (5.6 mmol/L) and now
-20 mg/dL (1.1 mmol/L) above it), Boost cancels its own recovery target and ends the window, and the
-factor stops with it. V6's halving of its budget does not use this setting.
+While Boost's own recovery target runs inside its window, Boost stays on although the target is above
+the DynISF normal target, and SMBs stay allowed while Boost is on. With "Enable SMB with high temp
+target" off there are therefore none in the night window; with it on, night SMBs still run, at the cap.
+Every SMB, from the Boost tiers and from V6, is held to the Boost Bolus Cap times the SMB
+Reduction Factor, rounded down to the bolus step, and a temp basal above the current basal is
+multiplied by the factor. The inactivity raise stays off. A temp target you set yourself, or a
+recovery target still running after an app restart, switches Boost off as before. If you cancel the
+target by hand, the window and the factor carry on. If glucose rebounds after a low (lowest glucose
+in the last hour below 100 mg/dL (5.6 mmol/L) and now 20 mg/dL (1.1 mmol/L) above it), Boost cancels
+its own recovery target and ends the window; that cycle keeps the cap. V6's halving of its budget
+does not use this setting.
 
 ## Night Mode
 
@@ -207,7 +198,7 @@ not.
 
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
-| Enable SMB with high temp target | Off | On/off | Allows the base SMB while a temp target above 100 mg/dL (5.6 mmol/L) is running. | Off gives no base SMB under such a target. Under a target above the DynISF normal target Boost is also off, unless allowed, so this is the only SMB left. |
+| Enable SMB with high temp target | Off | On/off | Allows the base SMB while a temp target above 100 mg/dL (5.6 mmol/L) is running. | Off gives no base SMB under such a target. Under a target above the DynISF normal target Boost is also off, unless allowed, so this is the only SMB left. The exception is Boost's own recovery target, under which SMBs are allowed while Boost is on, at the recovery cap. |
 | Enable SMB always | On | On/off | Allows the base SMB at all times. | Off allows the base SMB only under the switches below it, so less insulin at other times. |
 | Enable SMB with COB | On | On/off | Allows the base SMB while carbs are on board. Shown only when "Enable SMB always" is off. | Off gives less insulin after entered carbs. |
 | Enable SMB with low temp target | On | On/off | Allows the base SMB while a temp target below 100 mg/dL (5.6 mmol/L) is running. Shown only when "Enable SMB always" is off. | Off gives less insulin under a low temp target. |
