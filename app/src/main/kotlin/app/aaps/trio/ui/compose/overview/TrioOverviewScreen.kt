@@ -376,9 +376,12 @@ private fun TrioOverviewContent(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .padding(paddingValues)
     ) {
-        val chartHeight = maxHeight * 0.45f
+        // The bottom bar floats over this screen (glass style), so the content scrolls under it.
+        // The bar height is added inside the scroll instead of around it, so the last card can
+        // still scroll clear of the bar. The chart size still uses the space above the bar.
+        val bottomBarPadding = paddingValues.calculateBottomPadding()
+        val chartHeight = (maxHeight - bottomBarPadding) * 0.45f
         val bgGlowSize = (AapsSpacing.bgCircleSize.value * LocalAapsScale.current * 1.5).dp
 
         TrioBgGlow(
@@ -392,6 +395,7 @@ private fun TrioOverviewContent(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
+                .padding(bottom = bottomBarPadding)
                 .padding(bottom = AapsSpacing.medium, start = AapsSpacing.medium, end = AapsSpacing.medium, top = AapsSpacing.small),
             verticalArrangement = Arrangement.spacedBy(AapsSpacing.medium)
         ) {
