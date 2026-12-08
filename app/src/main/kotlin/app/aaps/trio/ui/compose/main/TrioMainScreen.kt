@@ -68,7 +68,6 @@ fun TrioMainScreen(
     onStopBolus: () -> Unit
 ) {
     val cobUiState by chipsViewModel.cobUiState.collectAsStateWithLifecycle()
-    val sensorInfo by mainViewModel.sensorInfo.collectAsStateWithLifecycle()
     val activeSceneState by mainViewModel.activeSceneState.collectAsStateWithLifecycle()
     val sceneExpired by mainViewModel.sceneExpired.collectAsStateWithLifecycle()
     val masterReachable by mainViewModel.masterReachable.collectAsStateWithLifecycle()
@@ -166,8 +165,7 @@ fun TrioMainScreen(
                         bolusStateFlow = bolusStateFlow,
                         onStopBolus = onStopBolus,
                         timeInRangeTodayFlow = mainViewModel.timeInRangeToday,
-                        formatDuration = mainViewModel::formatDuration,
-                        sensorInfo = sensorInfo
+                        formatDuration = mainViewModel::formatDuration
                     )
                 )
 

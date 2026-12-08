@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Vaccines
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.ArrowCircleRight
-import androidx.compose.material.icons.outlined.Sensors
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CardDefaults
@@ -113,7 +112,6 @@ import app.aaps.ui.compose.notificationsSheet.toColor
 import app.aaps.ui.R
 import app.aaps.ui.compose.main.TempTargetChipState
 import app.aaps.ui.compose.main.TempTargetUiState
-import app.aaps.ui.compose.main.SensorInfo
 import app.aaps.ui.compose.notificationsSheet.NotificationBottomSheet
 import app.aaps.ui.compose.overview.BgInfoSection
 import app.aaps.ui.compose.overview.OverviewChipsColumn
@@ -229,12 +227,10 @@ fun TrioOverviewScreen(
         iobUiState = iobUiState,
         cobUiState = cobUiState,
         predictedText = predictedText,
-        sensorInfo = sensorInfo,
         onNavigate = onNavigate,
         onTbrChipClick = onTbrChipClick,
         onIobChipClick = onIobChipClick,
         onBgClick = onBgSourceClick,
-        onSensorInfoClick = onBgSourceClick,
         paddingValues = paddingValues,
         activeSceneState = activeSceneState,
         now = now,
@@ -327,12 +323,10 @@ private fun TrioOverviewContent(
     iobUiState: IobUiState,
     cobUiState: CobUiState,
     predictedText: String,
-    sensorInfo: SensorInfo,
     onNavigate: (NavigationRequest) -> Unit,
     onTbrChipClick: () -> Unit,
     onIobChipClick: () -> Unit,
     onBgClick: () -> Unit,
-    onSensorInfoClick: () -> Unit,
     paddingValues: PaddingValues,
     activeSceneState: ActiveSceneState?,
     sceneExpired: Boolean,
@@ -440,8 +434,6 @@ private fun TrioOverviewContent(
                                     loopStoppedReason = loopStoppedReason,
                                     predictedText = predictedText,
                                     onClick = { showPredictionInfo = true },
-                                    sensorInfo = sensorInfo,
-                                    onSensorInfoClick = onSensorInfoClick,
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -728,15 +720,10 @@ private fun TrioOverviewScreenPreview() {
             iobUiState = IobUiState(text = "1.25 U", iobTotal = 1.25),
             cobUiState = CobUiState(text = "18g", cobValue = 18.0, carbsReq = 22),
             predictedText = "132",
-            sensorInfo = SensorInfo(
-                sourceName = "xDrip+",
-                startedAt = Clock.System.now().minus(13.days).minus(2.hours).toEpochMilliseconds()
-            ),
             onNavigate = {},
             onTbrChipClick = {},
             onIobChipClick = {},
             onBgClick = {},
-            onSensorInfoClick = {},
             paddingValues = PaddingValues(),
             activeSceneState = ActiveSceneState(
                 scene = Scene(id = "123", name = "Running"),
@@ -1093,6 +1080,12 @@ private fun TimeInRangeTodayCard(
     }
 }
 
+/**
+ * Space between the two rows of the pump column (left) and of the loop column (right). Both columns
+ * use this one value, so the rows line up on both sides of the glucose circle.
+ */
+private val StatusColumnSpacing = AapsSpacing.medium
+
 @Composable
 private fun LoopStatusAndPrediction(
     runningMode: RM.Mode?,
@@ -1101,15 +1094,13 @@ private fun LoopStatusAndPrediction(
     isLooping: Boolean,
     loopStoppedReason: String?,
     predictedText: String,
-    sensorInfo: SensorInfo?,
     onClick: () -> Unit,
-    onSensorInfoClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(AapsSpacing.small)
+        verticalArrangement = Arrangement.spacedBy(StatusColumnSpacing)
     ) {
         TrioLoopStatusPill(
             mode = runningMode,
@@ -1127,14 +1118,6 @@ private fun LoopStatusAndPrediction(
                 onClick = onClick
             ),
         )
-        sensorInfo?.let {
-            SensorAgeText(
-                sensorInfo = it,
-                modifier = Modifier.clickable(
-                    onClick = onSensorInfoClick
-                ),
-            )
-        }
     }
 }
 
@@ -1269,7 +1252,7 @@ private fun PumpEntryPoint(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(AapsSpacing.small)
+        verticalArrangement = Arrangement.spacedBy(StatusColumnSpacing)
     ) {
         Surface(
             modifier = Modifier.height(AapsSpacing.chipHeight),
@@ -1362,41 +1345,6 @@ private fun PredictionText(
             text = predictedText,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
-private fun SensorAgeText(
-    sensorInfo: SensorInfo,
-    modifier: Modifier = Modifier
-) {
-    val now = Clock.System.now().toEpochMilliseconds()
-    val age = sensorInfo.startedAt?.let {
-        (now - it).coerceAtLeast(0L)
-    }
-    val ageText = age?.let {
-        stringResource(R.string.trio_sensor_age, it / 86_400_000L, (age / 3_600_000L) % 24)
-    } ?: stringResource(R.string.trio_sensor_age_unavailable)
-    val sensorOldOrUnavailable = age?.let {
-        it.milliseconds >= 13.days
-    } ?: true
-    Row(
-        modifier = modifier
-            .padding(horizontal = AapsSpacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(AapsSpacing.small),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Sensors,
-            contentDescription = null,
-            tint = if (sensorOldOrUnavailable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(AapsSpacing.chipIconSize)
-        )
-        Text(
-            text = ageText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (sensorOldOrUnavailable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         )
     }
 }
