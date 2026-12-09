@@ -6,7 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import app.aaps.cgm.libre2.compose.Libre2ComposeContent
-import app.aaps.cgm.libre2.keys.Libre2BooleanKey
+import app.aaps.cgm.libre2.keys.Libre2IntKey
 import app.aaps.core.data.plugin.PluginType
 import app.aaps.core.interfaces.InterfacesStrings
 import app.aaps.core.interfaces.logging.AAPSLogger
@@ -37,7 +37,7 @@ import dev.zacsweers.metro.binding
 /**
  * BG source that reads a FreeStyle Libre 2 / Libre 2 Plus sensor directly: NFC to start the
  * sensor and enable streaming, then one value every minute over Bluetooth. A setting can store
- * only one value every five minutes instead.
+ * only one value every 2 to 5 minutes instead.
  */
 @ContributesIntoMap(AppScope::class, binding = binding<PluginBase>())
 @IntKey(560)
@@ -60,7 +60,7 @@ class Libre2SourcePlugin(
         .pluginName(TextRef.AndroidRes(R.string.libre2_name))
         .preferencesVisibleInSimpleMode(false)
         .description(TextRef.AndroidRes(R.string.libre2_description)),
-    ownPreferences = Libre2BooleanKey.entries,
+    ownPreferences = Libre2IntKey.entries,
     aapsLogger = aapsLogger, rh = rh, preferences = preferences, notificationManager = notificationManager
 ), BgSource {
 
@@ -91,7 +91,7 @@ class Libre2SourcePlugin(
         title = pluginDescription.pluginName!!,
         items = listOf(
             BooleanKey.BgSourceUploadToNs,
-            Libre2BooleanKey.FiveMinuteValues,
+            Libre2IntKey.ReadingInterval,
             BooleanKey.BgSourceExportToHealthConnect.withChangeGuard { enabled ->
                 when {
                     !enabled -> null
