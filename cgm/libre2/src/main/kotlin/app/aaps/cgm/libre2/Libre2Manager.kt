@@ -5,7 +5,7 @@ import android.nfc.Tag
 import app.aaps.cgm.libre2.ble.Libre2BleListener
 import app.aaps.cgm.libre2.ble.Libre2BleManager
 import app.aaps.cgm.libre2.ble.Libre2ConnectionState
-import app.aaps.cgm.libre2.keys.Libre2BooleanKey
+import app.aaps.cgm.libre2.keys.Libre2IntKey
 import app.aaps.cgm.libre2.nativelib.Libre2Native
 import app.aaps.cgm.libre2.nativelib.Libre2Result
 import app.aaps.cgm.libre2.nfc.Libre2Nfc
@@ -47,9 +47,9 @@ sealed class Libre2ScanOutcome {
  * algorithm smooths over time and needs its history.
  *
  * The sensor sends a value every minute. By default every one-minute value is stored, with the
- * trend arrow of the sensor. When [Libre2BooleanKey.FiveMinuteValues] is on, only one value every
- * five minutes is kept, with Trio's trend arrow, like the Trio iOS app (see [Libre2FiveMinuteFilter]).
- * The database, Nightscout, Health Connect and the screen all get the stored values.
+ * trend arrow of the sensor. [Libre2IntKey.ReadingInterval] can store only one value every 2 to 5
+ * minutes instead (see [Libre2IntervalFilter]). The database, Nightscout, Health Connect and the
+ * screen all get the stored values.
  */
 @SingleIn(AppScope::class)
 @Inject
@@ -68,9 +68,8 @@ class Libre2Manager(
     private val nfc = Libre2Nfc(aapsLogger)
     private val ble = Libre2BleManager(context.applicationContext, aapsLogger, this)
 
-    // Used only when the five-minute setting is on. It always sees every value, so it has the
-    // trend history and the time of the last stored value when the setting is turned on. Guarded by [mutex].
-    private val filter = Libre2FiveMinuteFilter()
+    // Decides which values are stored, for the reading interval setting. Guarded by [mutex].
+    private val filter = Libre2IntervalFilter()
     private var filterSeeded = false
 
     // Lazy, so building the DI graph does not read the disk.
@@ -217,8 +216,8 @@ class Libre2Manager(
                     store.save(next)
                     _sensor.value = next
                 }
-                // Every frame goes through the native algorithm, because it needs each minute. With
-                // the five-minute setting on, the filter decides what is stored.
+                // Every frame goes through the native algorithm, because it needs each minute. The
+                // filter decides what is stored.
                 storeReadings(emptyList(), Libre2Readings.from(result, now, withHistory = false).lastOrNull(), null)
             }
         }
@@ -230,15 +229,15 @@ class Libre2Manager(
      * Stores [history] (older values from an NFC scan) and [current] (the newest value) and returns
      * how many values were stored. Call while holding [mutex].
      *
-     * Five-minute setting off (default): [current] and all of [history] are stored as they are.
-     * Five-minute setting on: [current] goes through the five-minute filter, and history is only kept
+     * Reading interval 1 minute (default): [current] and all of [history] are stored as they are.
+     * 2 to 5 minutes: [current] is stored only when the interval has passed, and history is only kept
      * when it is not close to a value that is already stored.
      *
-     * In both cases a value closer than 20 seconds to another value is skipped.
+     * In all cases a value closer than 20 seconds to another value is skipped.
      */
     private suspend fun storeReadings(history: List<Libre2Reading>, current: Libre2Reading?, sensorInsertionTime: Long?): Int {
         if (!filterSeeded) {
-            // After a restart, start the five minutes from the last value in the database.
+            // After a restart, start the interval from the last value in the database.
             try {
                 persistenceLayer.getLastGlucoseValue()?.takeIf { it.sourceSensor == SourceSensor.LIBRE_2 }?.let { filter.knownStored(it.timestamp) }
             } catch (e: Exception) {
@@ -246,31 +245,22 @@ class Libre2Manager(
             }
             filterSeeded = true
         }
-        val fiveMinutes = preferences.get(Libre2BooleanKey.FiveMinuteValues)
-        val newest = current?.let { reading ->
-            val filtered = filter.offer(reading)
-            if (fiveMinutes) filtered
-            else {
-                // Raw one-minute value with the sensor's own trend. Tell the filter it was stored.
-                filter.knownStored(reading.timestamp)
-                reading
-            }
-        }
+        val interval = preferences.get(Libre2IntKey.ReadingInterval)
+        val newest = current?.let { filter.offer(it, interval) }
         newest?.let { last -> if ((_lastReading.value?.timestamp ?: 0) <= last.timestamp) _lastReading.value = last }
         if (!active || (history.isEmpty() && newest == null && sensorInsertionTime == null)) return 0
         val all = history + listOfNotNull(newest)
         val existing = if (all.isEmpty()) emptyList() else try {
             persistenceLayer.getBgReadingsDataFromTimeToTime(
-                all.minOf { it.timestamp } - Libre2FiveMinuteFilter.BACKFILL_GAP_MS,
-                all.maxOf { it.timestamp } + Libre2FiveMinuteFilter.BACKFILL_GAP_MS,
+                all.minOf { it.timestamp } - Libre2IntervalFilter.MAX_BACKFILL_GAP_MS,
+                all.maxOf { it.timestamp } + Libre2IntervalFilter.MAX_BACKFILL_GAP_MS,
                 true
             ).map { it.timestamp }
         } catch (e: Exception) {
             aapsLogger.error(LTag.BGSOURCE, "Libre2: reading stored values failed", e)
             emptyList()
         }
-        val kept = if (fiveMinutes) filter.backfill(history, existing + listOfNotNull(newest?.timestamp)) else history
-        val readings = kept + listOfNotNull(newest)
+        val readings = filter.backfill(history, existing + listOfNotNull(newest?.timestamp), interval) + listOfNotNull(newest)
         val spaced = Libre2Readings.spaced(readings, existing)
         if (spaced.size != readings.size)
             aapsLogger.debug(LTag.BGSOURCE, "Libre2: skipped ${readings.size - spaced.size} duplicate or closely spaced values")
