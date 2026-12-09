@@ -1293,14 +1293,14 @@ private fun PumpEntryPoint(
                     imageVector = Icons.Default.Warning,
                     contentDescription = null,
                     tint = AapsTheme.generalColors.statusCritical,
-                    modifier = Modifier.size(AapsSpacing.pumpStatusIconSize)
+                    modifier = Modifier.size(AapsSpacing.chipIconSize)
                 )
             } else if (timeRemainingText != null) {
                 Icon(
                     imageVector = IcTimerSand,
                     contentDescription = null,
                     tint = if (pumpExpiring) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(AapsSpacing.pumpStatusIconSize)
+                    modifier = Modifier.size(AapsSpacing.chipIconSize)
                 )
             }
             Text(
