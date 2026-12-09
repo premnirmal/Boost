@@ -3,6 +3,7 @@ package app.aaps.cgm.libre2
 import android.Manifest
 import android.annotation.SuppressLint
 import app.aaps.cgm.libre2.compose.Libre2ComposeContent
+import app.aaps.cgm.libre2.keys.Libre2BooleanKey
 import app.aaps.core.data.plugin.PluginType
 import app.aaps.core.interfaces.InterfacesStrings
 import app.aaps.core.interfaces.logging.AAPSLogger
@@ -28,7 +29,8 @@ import dev.zacsweers.metro.binding
 
 /**
  * BG source that reads a FreeStyle Libre 2 / Libre 2 Plus sensor directly: NFC to start the
- * sensor and enable streaming, then one value every minute over Bluetooth.
+ * sensor and enable streaming, then one value every minute over Bluetooth. A setting can store
+ * only one value every five minutes instead.
  */
 @ContributesIntoMap(AppScope::class, binding = binding<PluginBase>())
 @IntKey(560)
@@ -49,7 +51,7 @@ class Libre2SourcePlugin(
         .pluginName(TextRef.AndroidRes(R.string.libre2_name))
         .preferencesVisibleInSimpleMode(false)
         .description(TextRef.AndroidRes(R.string.libre2_description)),
-    ownPreferences = emptyList(),
+    ownPreferences = Libre2BooleanKey.entries,
     aapsLogger, rh, preferences, notificationManager
 ), BgSource {
 
@@ -75,7 +77,7 @@ class Libre2SourcePlugin(
     override fun getPreferenceScreenContent() = PreferenceSubScreenDef(
         key = "bg_source_settings",
         title = pluginDescription.pluginName!!,
-        items = listOf(BooleanKey.BgSourceUploadToNs),
+        items = listOf(BooleanKey.BgSourceUploadToNs, Libre2BooleanKey.FiveMinuteValues),
         icon = pluginDescription.icon
     )
 

@@ -5,7 +5,8 @@ import kotlin.math.abs
 
 /**
  * Turns the one-minute Bluetooth values into one value every five minutes, the same way the Trio
- * iOS app (LibreTransmitter) does for a Libre 2 that is connected directly:
+ * iOS app (LibreTransmitter) does for a Libre 2 that is connected directly. Only used when the
+ * five-minute setting ([app.aaps.cgm.libre2.keys.Libre2BooleanKey.FiveMinuteValues]) is on:
  *
  * - A value is stored only when at least [MIN_INTERVAL_MS] (4.5 minutes) have passed since the
  *   last stored value. This gives one value every five minutes.
