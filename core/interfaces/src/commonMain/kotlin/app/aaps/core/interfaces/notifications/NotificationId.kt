@@ -274,7 +274,12 @@ enum class NotificationId(
 
     // Boost: the insulin-need watch. Its own id, so a later notice replaces only its own text. Appended at the END.
     BOOST_NEED_WATCH(INFO, LOOP),
-    LOOP_NOT_RUNNING(NORMAL, LOOP);
+    LOOP_NOT_RUNNING(NORMAL, LOOP),
+
+    // Libre 2: the sensor ends in about 1 hour, and the sensor has ended. Not URGENT: no therapy fails at once,
+    // and the "BG readings missed" alarm sounds when the values stop. Appended at the END for the same reason as above.
+    LIBRE2_SENSOR_EXPIRING(NORMAL, CGM),
+    LIBRE2_SENSOR_EXPIRED(IMPORTANT, CGM);
 
     companion object {
 
