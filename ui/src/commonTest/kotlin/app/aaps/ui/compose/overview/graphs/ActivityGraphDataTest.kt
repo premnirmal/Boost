@@ -43,22 +43,6 @@ class ActivityGraphDataTest {
     }
 
     @Test
-    fun fullWidthChartsKeepSubMinutePositionsAndExactWindowEdges() {
-        val range = 30_001L to 150_002L
-        val readings = listOf(
-            GraphDataPoint(30_000L, 60.0),
-            GraphDataPoint(60_001L, 70.0),
-            GraphDataPoint(150_002L, 80.0),
-            GraphDataPoint(150_003L, 90.0)
-        )
-
-        assertEquals(
-            listOf(0.5 to 70.0, (120_001 / 60000.0) to 80.0),
-            projectActivityPoints(readings, range, preciseTime = true)
-        )
-    }
-
-    @Test
     fun fullWidthChartsShareTimeTicksWhilePanningAndZooming() {
         val hour = 3_600_000L
         assertEquals(listOf(hour, 2 * hour, 3 * hour, 4 * hour, 5 * hour, 6 * hour), chartTimeTicks(30_001L, 6 * hour + 30_001L, 1080f))

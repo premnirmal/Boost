@@ -10,12 +10,12 @@ import java.io.File
 class TrioUiIsolationTest {
 
     @Test
-    fun `Boost and Trio share the activity graph renderer`() {
+    fun `Boost uses the shared activity graph renderer`() {
         val boost = File(root, "ui/src/androidMain/kotlin/app/aaps/ui/compose/overview/boost/BoostChartContent.kt").readText()
         val shared = File(root, "ui/src/commonMain/kotlin/app/aaps/ui/compose/overview/graphs/HeartRateGraph.kt").readText()
         assertThat(boost).contains("ActivityGraph(")
         assertThat(boost).doesNotContain("private fun V2ActivityGraph")
-        assertThat(shared.substringBefore("@Immutable")).contains("ActivityGraph(")
+        assertThat(shared).contains("fun ActivityGraph(")
         assertThat(shared).doesNotContain("MaterialTheme.colorScheme.tertiary")
     }
 
@@ -74,13 +74,15 @@ class TrioUiIsolationTest {
         assertThat(overview).contains("preferences.observe(BooleanKey.ApsBoostHrIntegrationEnabled)")
         assertThat(overview).contains("preferences.observe(BooleanKey.ApsBoostHealthConnectHrEnabled)")
         val chart = overview.substringAfter("graphContent = { chartHeight ->").substringBefore("if (showNotificationSheet")
-        assertThat(chart).contains("belowChart = { timeRange ->")
-        assertThat(chart).contains("HeartRateGraph(")
         assertThat(chart).contains("val heartRateShown = heartRateIntegrationEnabled || healthConnectHrEnabled")
-        assertThat(chart).contains("enabled = heartRateShown")
-        assertThat(chart).contains("timeRange = timeRange")
+        assertThat(chart).contains("heartRateEnabled = heartRateShown")
+        // The heart rate band is drawn on a Canvas from the glucose chart's own viewport, not with Vico,
+        // so it pans and zooms in the same frame as the glucose chart.
         val glucose = File(root, "app/src/main/kotlin/app/aaps/trio/ui/compose/overview/GlucoseChart.kt").readText()
-        assertThat(glucose).contains("belowChart(viewportEndMillis - viewportDurationMillis to viewportEndMillis)")
+        assertThat(glucose).contains("viewportStartMillis = viewportEndMillis - viewportDurationMillis")
+        assertThat(glucose).contains("HeartRateChart(")
+        val heartRate = File(root, "app/src/main/kotlin/app/aaps/trio/ui/compose/overview/HeartRateChart.kt").readText()
+        assertThat(heartRate).doesNotContain("vico")
     }
 
     @Test

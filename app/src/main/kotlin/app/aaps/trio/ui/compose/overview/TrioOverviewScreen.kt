@@ -118,7 +118,6 @@ import app.aaps.ui.compose.overview.OverviewChipsColumn
 import app.aaps.ui.compose.overview.TimeInRangeDistributionBar
 import app.aaps.ui.compose.overview.TimeInRangeToday
 import app.aaps.ui.compose.overview.TrioOverviewModel
-import app.aaps.ui.compose.overview.graphs.HeartRateGraph
 import app.aaps.ui.compose.overview.chips.CobUiState
 import app.aaps.ui.compose.overview.chips.IobUiState
 import app.aaps.ui.compose.overview.chips.SceneBadge
@@ -256,17 +255,10 @@ fun TrioOverviewScreen(
             val heartRateShown = heartRateIntegrationEnabled || healthConnectHrEnabled
             GlucoseChart(
                 graphViewModel = graphViewModel,
-                // Leave room for the heart rate graph below the chart
+                // Leave room for the heart rate band below the chart
                 height = (if (heartRateShown) chartHeight - (GraphConfig.DEFAULT_GRAPH_HEIGHT_DP - 20).dp else chartHeight) + 20.dp,
                 modifier = Modifier.fillMaxWidth(),
-                belowChart = { timeRange ->
-                    HeartRateGraph(
-                        viewModel = graphViewModel,
-                        enabled = heartRateShown,
-                        timeRange = timeRange,
-                        nowTimestamp = now
-                    )
-                }
+                heartRateEnabled = heartRateShown
             )
         }
     )
