@@ -16,6 +16,7 @@
     <string name="trio_time_in_range_today">Time in Range today</string>
     <string name="trio_graph_prediction_info">Prediction lines</string>
     <string name="trio_graph_clock_change">Clock change</string>
+    <string name="trio_heart_rate_with_range" comment="Heart rate in beats per minute over 5 minutes. %1$s=average, %2$s=lowest reading, %3$s=highest reading. Example: 64 (58–86)">%1$s (%2$s–%3$s)</string>
     <string name="trio_graph_prediction_iob_title">IOB prediction</string>
     <string name="trio_graph_prediction_iob_description">Expected glucose based on insulin on board.</string>
     <string name="trio_graph_prediction_cob_title">COB prediction</string>

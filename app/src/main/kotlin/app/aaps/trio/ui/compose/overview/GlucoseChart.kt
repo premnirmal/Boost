@@ -466,8 +466,9 @@ private fun GlucoseChartContent(
             .sliceByMillis(reading.timestamp - INSPECT_STATUS_WINDOW_MILLIS, reading.timestamp + INSPECT_STATUS_WINDOW_MILLIS) { it.timestamp }
             .minByOrNull { abs(it.timestamp - reading.timestamp) }?.value
     }
+    val heartRateBlocks = remember(heartRateSegments) { heartRateSegments?.let { heartRateBlocks(it) } }
     val selectedHeartRate = selectedReading?.let { reading ->
-        heartRateSegments?.let { heartRateAt(it, reading.timestamp) }
+        heartRateBlocks?.let { heartRateBlockAt(it, reading.timestamp) }
     }
     LaunchedEffect(inspectReading?.timestamp) {
         if (inspectReading != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1010,7 +1011,7 @@ private fun GlucoseChartContent(
                     glucoseColor = rangeColor(reading.range),
                     iob = selectedIob?.let { numberFormat.format(it) + " U" } ?: "–",
                     cob = selectedCob?.let { "${it.roundToInt()} g" } ?: "–",
-                    heartRate = heartRateSegments?.let { selectedHeartRate?.let { numberFormat.format(it.roundToInt()) } ?: "–" },
+                    heartRate = heartRateBlocks?.let { selectedHeartRate?.let { heartRateBlockText(it) } ?: "–" },
                     heartRateColor = heartRateColor,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -1043,9 +1044,9 @@ private fun GlucoseChartContent(
             }
         }
 
-        heartRateSegments?.let { segments ->
+        heartRateBlocks?.let { blocks ->
             HeartRateChart(
-                segments = segments,
+                blocks = blocks,
                 viewportStartMillis = viewportEndMillis - viewportDurationMillis,
                 viewportEndMillis = viewportEndMillis,
                 nowTimestamp = nowTimestamp,
