@@ -92,6 +92,7 @@ import app.aaps.ui.compose.overview.graphs.rememberActivityGraphColors
 import app.aaps.ui.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import java.text.NumberFormat
@@ -266,10 +267,13 @@ private fun monotoneTangents(points: List<Offset>): FloatArray {
  * Pannable, pinch-zoomable glucose chart with fling and double-tap zoom (12h/6h/3h). Bands from top
  * to bottom: basal, glucose, IOB/COB. Adapted from TrioFollower's GlucoseChart to draw from the
  * existing AndroidAPS [GraphViewModel] data (user units, millisecond timestamps).
+ *
+ * Each event in [resetEvents] moves the chart back to its launch position and zoom.
  */
 @Composable
 fun GlucoseChart(
     graphViewModel: GraphViewModel,
+    resetEvents: Flow<Unit>,
     height: Dp,
     modifier: Modifier = Modifier,
     heartRateEnabled: Boolean = false
@@ -299,6 +303,7 @@ fun GlucoseChart(
             iobData = iobData,
             cobData = cobData,
             targetLine = targetLine,
+            resetEvents = resetEvents,
             height = height,
             heartRateSegments = heartRateSegments,
             modifier = Modifier.fillMaxWidth()
@@ -318,6 +323,7 @@ private fun GlucoseChartContent(
     iobData: IobGraphData,
     cobData: CobGraphData,
     targetLine: TargetLineData,
+    resetEvents: Flow<Unit>,
     height: Dp,
     modifier: Modifier = Modifier,
     heartRateSegments: List<List<GraphDataPoint>>? = null,
@@ -419,6 +425,7 @@ private fun GlucoseChartContent(
     var viewportEndMillis by remember { mutableLongStateOf(liveEdgeMillis(DEFAULT_VIEWPORT_MILLIS)) }
     var canvasWidthPx by remember { mutableFloatStateOf(0f) }
     var flingJob by remember { mutableStateOf<Job?>(null) }
+    var resetJob by remember { mutableStateOf<Job?>(null) }
     var zoomCycleIndex by remember { mutableIntStateOf(-1) }
     var lastFollowedEndMillis by remember { mutableLongStateOf(viewportEndMillis) }
     val timeZone = TimeZone.currentSystemDefault()
@@ -435,6 +442,7 @@ private fun GlucoseChartContent(
 
     val leftGutterPx = with(density) { LEFT_GUTTER.toPx() }
 
+    val currentNowTimestamp by rememberUpdatedState(nowTimestamp)
     val currentDataMinMillis by rememberUpdatedState(dataMinMillis)
     val currentDataMaxMillis by rememberUpdatedState(dataMaxMillis)
     val currentMaxViewportMillis by rememberUpdatedState(maxViewportMillis)
@@ -519,6 +527,8 @@ private fun GlucoseChartContent(
 
     // After each refresh, glide to the newest data when the viewport is still at the live edge.
     LaunchedEffect(nowTimestamp, forecastEndMillis) {
+        // A running reset already moves to the newest data.
+        if (resetJob?.isActive == true) return@LaunchedEffect
         val startEnd = viewportEndMillis
         val targetEnd = liveEdgeMillis(viewportDurationMillis)
         val atLiveEdge = startEnd >= lastFollowedEndMillis - LIVE_EDGE_TOLERANCE_MILLIS
@@ -526,7 +536,28 @@ private fun GlucoseChartContent(
             flingJob?.cancel()
             lastFollowedEndMillis = targetEnd
             animate(0f, 1f, animationSpec = tween(SCROLL_TO_LATEST_MILLIS, easing = FastOutSlowInEasing)) { fraction, _ ->
-                viewportEndMillis = startEnd + ((targetEnd - startEnd) * fraction).toLong()
+                if (resetJob?.isActive != true) viewportEndMillis = startEnd + ((targetEnd - startEnd) * fraction).toLong()
+            }
+        }
+    }
+
+    // Glide back to the launch position and zoom. The target is read on every frame, so a reading
+    // that arrives during the glide is included. After it the chart follows new data again.
+    LaunchedEffect(resetEvents) {
+        resetEvents.collect {
+            flingJob?.cancel()
+            resetJob?.cancel()
+            tapSelection = null
+            zoomCycleIndex = -1
+            val startEnd = viewportEndMillis
+            val startDuration = viewportDurationMillis
+            resetJob = coroutineScope.launch {
+                animate(0f, 1f, animationSpec = tween(SCROLL_TO_LATEST_MILLIS, easing = FastOutSlowInEasing)) { fraction, _ ->
+                    val targetEnd = currentNowTimestamp + restingFutureMillis
+                    lastFollowedEndMillis = targetEnd
+                    viewportDurationMillis = startDuration + ((DEFAULT_VIEWPORT_MILLIS - startDuration) * fraction).toLong()
+                    viewportEndMillis = startEnd + ((targetEnd - startEnd) * fraction).toLong()
+                }
             }
         }
     }
@@ -539,7 +570,10 @@ private fun GlucoseChartContent(
             .onSizeChanged { canvasWidthPx = it.width.toFloat() }
             .pointerInput(Unit) {
                 detectChartGestures(
-                    onTouchDown = { flingJob?.cancel() },
+                    onTouchDown = {
+                        flingJob?.cancel()
+                        resetJob?.cancel()
+                    },
                     onGesture = { centroid, pan, zoom ->
                         val chartWidthPx = canvasWidthPx - leftGutterPx
                         if (chartWidthPx > 0f) {

@@ -255,6 +255,7 @@ fun TrioOverviewScreen(
             val heartRateShown = heartRateIntegrationEnabled || healthConnectHrEnabled
             GlucoseChart(
                 graphViewModel = graphViewModel,
+                resetEvents = chartResetEvents,
                 // Leave room for the heart rate band below the chart
                 height = (if (heartRateShown) chartHeight - (GraphConfig.DEFAULT_GRAPH_HEIGHT_DP - 20).dp else chartHeight) + 20.dp,
                 modifier = Modifier.fillMaxWidth(),
