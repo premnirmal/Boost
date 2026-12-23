@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -422,13 +423,14 @@ private fun GlucoseChartContent(
     // Resting position: "now" at 75% of the width, so the right 25% shows the future prediction.
     fun liveEdgeMillis(durationMillis: Long) = nowTimestamp + (durationMillis * FUTURE_POSITION_FRACTION).toLong()
 
-    var viewportDurationMillis by remember { mutableLongStateOf(DEFAULT_VIEWPORT_MILLIS) }
-    var viewportEndMillis by remember { mutableLongStateOf(liveEdgeMillis(DEFAULT_VIEWPORT_MILLIS)) }
+    // Saved, so the chart keeps its position and zoom when the user opens another screen and comes back.
+    var viewportDurationMillis by rememberSaveable { mutableLongStateOf(DEFAULT_VIEWPORT_MILLIS) }
+    var viewportEndMillis by rememberSaveable { mutableLongStateOf(liveEdgeMillis(DEFAULT_VIEWPORT_MILLIS)) }
     var canvasWidthPx by remember { mutableFloatStateOf(0f) }
     var flingJob by remember { mutableStateOf<Job?>(null) }
     var resetJob by remember { mutableStateOf<Job?>(null) }
-    var zoomCycleIndex by remember { mutableIntStateOf(-1) }
-    var lastFollowedEndMillis by remember { mutableLongStateOf(viewportEndMillis) }
+    var zoomCycleIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var lastFollowedEndMillis by rememberSaveable { mutableLongStateOf(viewportEndMillis) }
     val timeZone = TimeZone.currentSystemDefault()
     val clockChanges = remember(viewportEndMillis, viewportDurationMillis, timeZone) {
         graphClockChanges(viewportEndMillis - viewportDurationMillis, viewportEndMillis, timeZone)
@@ -526,6 +528,17 @@ private fun GlucoseChartContent(
         viewportEndMillis = newEnd
     }
 
+    // A position saved long ago can be older than all data. The chart would be empty there, so start
+    // at the launch position instead.
+    LaunchedEffect(Unit) {
+        if (viewportEndMillis <= dataMinMillis) {
+            viewportDurationMillis = DEFAULT_VIEWPORT_MILLIS
+            viewportEndMillis = liveEdgeMillis(DEFAULT_VIEWPORT_MILLIS)
+            lastFollowedEndMillis = viewportEndMillis
+            zoomCycleIndex = -1
+        }
+    }
+
     // After each refresh, glide to the newest data when the viewport is still at the live edge.
     LaunchedEffect(nowTimestamp, forecastEndMillis) {
         // A running reset already moves to the newest data.
@@ -535,9 +548,12 @@ private fun GlucoseChartContent(
         val atLiveEdge = startEnd >= lastFollowedEndMillis - LIVE_EDGE_TOLERANCE_MILLIS
         if (atLiveEdge && targetEnd != startEnd) {
             flingJob?.cancel()
-            lastFollowedEndMillis = targetEnd
             animate(0f, 1f, animationSpec = tween(SCROLL_TO_LATEST_MILLIS, easing = FastOutSlowInEasing)) { fraction, _ ->
-                if (resetJob?.isActive != true) viewportEndMillis = startEnd + ((targetEnd - startEnd) * fraction).toLong()
+                if (resetJob?.isActive != true) {
+                    viewportEndMillis = startEnd + ((targetEnd - startEnd) * fraction).toLong()
+                    // Updated on every frame, so the chart still follows if the glide is cut short.
+                    lastFollowedEndMillis = viewportEndMillis
+                }
             }
         }
     }
