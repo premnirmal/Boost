@@ -93,6 +93,7 @@ import app.aaps.ui.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import java.text.NumberFormat
@@ -1145,6 +1146,7 @@ private fun GlucoseChartPreview() {
                 iobData = IobGraphData(emptyList(), emptyList()),
                 cobData = CobGraphData(emptyList(), emptyList()),
                 targetLine = TargetLineData(emptyList()),
+                resetEvents = emptyFlow(),
                 height = 500.dp,
                 modifier = Modifier.fillMaxWidth(),
                 dateUtil = dateUtil
