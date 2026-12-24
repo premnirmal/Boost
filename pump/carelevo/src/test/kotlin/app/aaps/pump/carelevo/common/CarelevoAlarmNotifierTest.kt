@@ -109,7 +109,7 @@ class CarelevoAlarmNotifierTest {
         whenever(aapsSchedulers.io).thenReturn(Schedulers.trampoline())
         whenever(aapsSchedulers.main).thenReturn(Schedulers.trampoline())
         whenever(dateUtil.now()).thenReturn(1_000_000L)
-        whenever(iconsProvider.getNotificationIcon()).thenReturn(CoreUiR.drawable.ic_notif_trio)
+        whenever(iconsProvider.getNotificationIcon()).thenReturn(CoreUiR.drawable.ic_notif_catvarah)
 
         sut = CarelevoAlarmNotifier(
             context = context,
@@ -405,7 +405,7 @@ class CarelevoAlarmNotifierTest {
         sut.showNotification(alarm(AlarmCause.ALARM_WARNING_PUMP_CLOGGED))
 
         assertThat(systemNmShadow().allNotifications).isNotEmpty()
-        assertThat(systemNmShadow().allNotifications.single().smallIcon.resId).isEqualTo(CoreUiR.drawable.ic_notif_trio)
+        assertThat(systemNmShadow().allNotifications.single().smallIcon.resId).isEqualTo(CoreUiR.drawable.ic_notif_catvarah)
     }
 
     @Test

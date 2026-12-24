@@ -8,6 +8,6 @@
             android:antialias="true"
             android:filter="true"
             android:gravity="fill"
-            android:src="@drawable/trio_launcher_art" />
+            android:src="@drawable/catvarah_launcher_art" />
     </item>
 </layer-list>

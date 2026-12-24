@@ -16,7 +16,7 @@ class IconsProviderImplementation(private val config: Config) : IconsProvider {
 
     override fun getIcon(): Int =
         when {
-            config.TRIO        -> CoreUiR.drawable.trio_icon
+            config.TRIO        -> CoreUiR.drawable.catvarah_icon
             config.AAPSCLIENT3 -> CoreUiR.mipmap.ic_greenowl
             config.AAPSCLIENT2 -> CoreUiR.mipmap.ic_blueowl
             config.AAPSCLIENT1 -> CoreUiR.mipmap.ic_yellowowl
@@ -26,7 +26,7 @@ class IconsProviderImplementation(private val config: Config) : IconsProvider {
 
     override fun getNotificationIcon(): Int =
         when {
-            config.TRIO        -> CoreUiR.drawable.ic_notif_trio
+            config.TRIO        -> CoreUiR.drawable.ic_notif_catvarah
             config.AAPSCLIENT  -> R.drawable.ic_notif_nsclient
             config.PUMPCONTROL -> R.drawable.ic_notif_pumpcontrol
             else               -> CoreUiR.drawable.ic_notif_aaps
