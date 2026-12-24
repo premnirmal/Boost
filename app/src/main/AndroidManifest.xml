@@ -113,12 +113,14 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Same name and icon as above. It must stay: while the trio_mode setting is on, this is the
+             only enabled launcher entry, so without it the app would have no icon after an update. -->
         <activity-alias
             android:name="app.aaps.TrioLauncher"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/ic_trio_launcher"
-            android:label="@string/app_name_trio"
+            android:icon="${appIcon}"
+            android:label="@string/app_name"
             android:targetActivity="app.aaps.ComposeMainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

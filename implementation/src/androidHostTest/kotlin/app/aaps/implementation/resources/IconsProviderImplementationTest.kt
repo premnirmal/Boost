@@ -28,22 +28,17 @@ class IconsProviderImplementationTest {
     private val icons = IconsProviderImplementation(config)
 
     @Test
-    fun switchingTrioModeChangesBothIconsWithoutRecreatingTheProvider() {
+    fun trioModeKeepsTheAapsIcons() {
         assertThat(icons.getIcon()).isEqualTo(CoreUiR.mipmap.ic_launcher)
         assertThat(icons.getNotificationIcon()).isEqualTo(CoreUiR.drawable.ic_notif_aaps)
 
         whenever(config.TRIO).thenReturn(true)
-        assertThat(icons.getIcon()).isEqualTo(CoreUiR.drawable.trio_icon)
-        assertThat(icons.getNotificationIcon()).isEqualTo(CoreUiR.drawable.ic_notif_trio)
-
-        whenever(config.TRIO).thenReturn(false)
         assertThat(icons.getIcon()).isEqualTo(CoreUiR.mipmap.ic_launcher)
         assertThat(icons.getNotificationIcon()).isEqualTo(CoreUiR.drawable.ic_notif_aaps)
     }
 
     @Test
-    fun trioIconsCanBeLoadedForComposeAndBitmapNotifications() {
-        whenever(config.TRIO).thenReturn(true)
+    fun aapsIconsCanBeLoadedForComposeAndBitmapNotifications() {
         val context = ApplicationProvider.getApplicationContext<Context>()
 
         assertThat(BitmapFactory.decodeResource(context.resources, icons.getIcon())).isNotNull()

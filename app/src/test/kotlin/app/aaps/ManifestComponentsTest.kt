@@ -49,7 +49,7 @@ class ManifestComponentsTest {
         }
 
         @Test
-        fun launcherAliasesKeepSeparateNamesAndIcons() {
+        fun launcherAliasesShareTheAppNameAndIcon() {
             val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(findManifest())
             val nodes = document.getElementsByTagName("activity-alias")
             val aliases = (0 until nodes.length).map { nodes.item(it) as Element }
@@ -61,8 +61,8 @@ class ManifestComponentsTest {
             assertThat(aaps.getAttribute("android:icon")).isEqualTo("\${appIcon}")
             assertThat(aaps.getAttribute("android:label")).isEqualTo("@string/app_name")
             assertThat(trio.getAttribute("android:enabled")).isEqualTo("false")
-            assertThat(trio.getAttribute("android:icon")).isEqualTo("@drawable/ic_trio_launcher")
-            assertThat(trio.getAttribute("android:label")).isEqualTo("@string/app_name_trio")
+            assertThat(trio.getAttribute("android:icon")).isEqualTo("\${appIcon}")
+            assertThat(trio.getAttribute("android:label")).isEqualTo("@string/app_name")
             aliases.forEach { alias ->
                 assertThat(alias.getAttribute("android:exported")).isEqualTo("true")
                 assertThat(alias.getAttribute("android:targetActivity")).isEqualTo("app.aaps.ComposeMainActivity")
