@@ -99,13 +99,13 @@ fun BgInfoSection(
     val ringColor = bgColor.copy(alpha = 0.3f)
     val circleColor = if (useGradientRing) trioColors.trioBgCircle else MaterialTheme.colorScheme.surfaceContainerHigh
     val ringStrokeWidth = AapsSpacing.bgRingStrokeWidth * LocalAapsScale.current
+    // Clockwise from the right. Violet is on the left, where the violet trend arrow never points.
     val gradientColors = listOf(
-        trioColors.trioBgRingPurple,
+        trioColors.trioBgRingAmber,
+        trioColors.trioBgRingTeal,
         trioColors.trioBgRingViolet,
-        trioColors.trioBgRingIndigo,
-        trioColors.trioBgRingBlue,
-        trioColors.trioBgAccent,
-        trioColors.trioBgRingPurple
+        trioColors.trioBgRingPink,
+        trioColors.trioBgRingAmber
     )
 
     // High/low is the colour and an old reading is struck through, so the description says both.

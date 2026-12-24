@@ -43,12 +43,20 @@ import androidx.compose.ui.graphics.Color
  * @property bgHigh Color for BG readings above high mark (matches highColor attr)
  * @property bgInRange Color for BG readings within target range (matches bgInRange attr)
  * @property bgLow Color for BG readings below low mark (matches lowColor attr)
- * @property trioBgAccent Color for the Trio BG trend arrow and the cyan ring stop
+ * @property trioBgAccent Color for the Trio BG trend arrow (violet)
  * @property trioBgGlow Color and opacity for the Trio BG glow
+ * @property trioBgRingAmber Amber stop of the Trio BG ring. The four ring stops are the app icon colors
+ * @property trioBgRingTeal Teal stop of the Trio BG ring
+ * @property trioBgRingViolet Violet stop of the Trio BG ring
+ * @property trioBgRingPink Pink stop of the Trio BG ring
  * @property trioBgCircle Color inside the Trio BG ring
  * @property trioBgHighThreshold Static high threshold colour from Trio iOS (purple)
  * @property trioBgLowThreshold Static low threshold colour from Trio iOS (red)
- * @property trioCarbs Color for carbohydrate bars in the Trio statistics screen (orange)
+ * @property trioInsulin Color for insulin in the Trio charts and statistics (violet)
+ * @property trioBasal Color for basal insulin, [trioInsulin] with 50% alpha
+ * @property trioSmb Color for SMB bars in the Trio statistics screen (violet)
+ * @property trioManualBolus Color for manual bolus bars in the Trio statistics screen (teal)
+ * @property trioCarbs Color for carbohydrate bars in the Trio statistics screen (amber)
  * @property originalBgValue Color for regular CGM BG readings (white/outlined dots)
  * @property iobPrediction Color for IOB-based BG predictions (blue)
  * @property cobPrediction Color for COB-based BG predictions (orange)
@@ -82,10 +90,10 @@ data class GeneralColors(
     val bgTargetRangeArea: Color,
     val trioBgAccent: Color,
     val trioBgGlow: Color,
-    val trioBgRingPurple: Color,
+    val trioBgRingAmber: Color,
+    val trioBgRingTeal: Color,
     val trioBgRingViolet: Color,
-    val trioBgRingIndigo: Color,
-    val trioBgRingBlue: Color,
+    val trioBgRingPink: Color,
     val trioBgCircle: Color,
     val trioBgHighThreshold: Color,
     val trioBgLowThreshold: Color,
@@ -156,20 +164,20 @@ val LightGeneralColors = GeneralColors(
     bgVeryLow = Color(0xFF8B0000),           // dark red for very low BG (Dexcom TIR 5-range)
     bgVeryHigh = Color(0xFFD84315),          // deep orange-red for very high BG (Dexcom TIR 5-range)
     bgTargetRangeArea = Color(0x2800FF00),   // green with ~16% alpha for target range area (matches @color/inRangeBackground)
-    trioBgAccent = Color(0xFF43BBE9),
-    trioBgGlow = Color(0x4043BBE9),
-    trioBgRingPurple = Color(0xFFB857FF),
-    trioBgRingViolet = Color(0xFF9F6CFA),
-    trioBgRingIndigo = Color(0xFF7C8BF3),
-    trioBgRingBlue = Color(0xFF57AAEC),
+    trioBgAccent = Color(0xFF6A4BFA),
+    trioBgGlow = Color(0x4012BDB0),
+    trioBgRingAmber = Color(0xFFFF9F0F),
+    trioBgRingTeal = Color(0xFF12BDB0),
+    trioBgRingViolet = Color(0xFF6A4BFA),
+    trioBgRingPink = Color(0xFFF43F7F),
     trioBgCircle = Color(0xFFFFFFFF),
     trioBgHighThreshold = Color(0xFFF28C28),
     trioBgLowThreshold = Color(0xFFDC143C),
-    trioInsulin = Color(0xFF1E96FC),
-    trioBasal = Color(0x801E96FC),
-    trioSmb = Color(0xFF007AFF),
-    trioManualBolus = Color(0xFF00C7BE),
-    trioCarbs = Color(0xFFFF9500),
+    trioInsulin = Color(0xFF6A4BFA),
+    trioBasal = Color(0x806A4BFA),
+    trioSmb = Color(0xFF6A4BFA),
+    trioManualBolus = Color(0xFF12BDB0),
+    trioCarbs = Color(0xFFFF9F0F),
     originalBgValue = Color(0xFFFFFFFF),     // white for regular CGM readings (matches originalBgValueColor attr)
     iobPrediction = Color(0xFF1E88E5),       // blue for IOB predictions (matches iobColor attr)
     cobPrediction = Color(0xFFFB8C00),       // orange for COB predictions (matches cobColor attr)
@@ -228,20 +236,20 @@ val DarkGeneralColors = GeneralColors(
     bgVeryLow = Color(0xFFB71C1C),           // dark red for very low BG (dark mode, Dexcom TIR 5-range)
     bgVeryHigh = Color(0xFFFB8C00),          // orange for very high BG (dark mode, differentiates from yellow bgHigh)
     bgTargetRangeArea = Color(0x4000FF00),   // green with ~25% alpha for target range area (matches @color/inRangeBackground in values-night)
-    trioBgAccent = Color(0xFF43BBE9),
-    trioBgGlow = Color(0x5243BBE9),
-    trioBgRingPurple = Color(0xFFB857FF),
-    trioBgRingViolet = Color(0xFF9F6CFA),
-    trioBgRingIndigo = Color(0xFF7C8BF3),
-    trioBgRingBlue = Color(0xFF57AAEC),
+    trioBgAccent = Color(0xFF8F7BFF),
+    trioBgGlow = Color(0x5212BDB0),
+    trioBgRingAmber = Color(0xFFFF9F0F),
+    trioBgRingTeal = Color(0xFF12BDB0),
+    trioBgRingViolet = Color(0xFF8F7BFF),
+    trioBgRingPink = Color(0xFFF43F7F),
     trioBgCircle = Color(0xFF21212E),
     trioBgHighThreshold = Color(0xFFFFAC1C),
     trioBgLowThreshold = Color(0xFFDC143C),
-    trioInsulin = Color(0xFF1E96FC),
-    trioBasal = Color(0x801E96FC),
-    trioSmb = Color(0xFF007AFF),
-    trioManualBolus = Color(0xFF00C7BE),
-    trioCarbs = Color(0xFFFF9500),
+    trioInsulin = Color(0xFF8F7BFF),
+    trioBasal = Color(0x808F7BFF),
+    trioSmb = Color(0xFF8F7BFF),
+    trioManualBolus = Color(0xFF12BDB0),
+    trioCarbs = Color(0xFFFF9F0F),
     originalBgValue = Color(0xFFFFFFFF),     // white for regular CGM readings (same in both modes)
     iobPrediction = Color(0xFF64B5F6),       // lighter blue for IOB predictions (dark mode)
     cobPrediction = Color(0xFFFFB74D),       // lighter orange for COB predictions (dark mode)
