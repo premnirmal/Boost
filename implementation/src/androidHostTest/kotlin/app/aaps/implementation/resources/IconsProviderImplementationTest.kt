@@ -33,8 +33,8 @@ class IconsProviderImplementationTest {
         assertThat(icons.getNotificationIcon()).isEqualTo(CoreUiR.drawable.ic_notif_aaps)
 
         whenever(config.TRIO).thenReturn(true)
-        assertThat(icons.getIcon()).isEqualTo(CoreUiR.drawable.catvarah_icon)
-        assertThat(icons.getNotificationIcon()).isEqualTo(CoreUiR.drawable.ic_notif_catvarah)
+        assertThat(icons.getIcon()).isEqualTo(CoreUiR.drawable.catur_icon)
+        assertThat(icons.getNotificationIcon()).isEqualTo(CoreUiR.drawable.ic_notif_catur)
 
         whenever(config.TRIO).thenReturn(false)
         assertThat(icons.getIcon()).isEqualTo(CoreUiR.mipmap.ic_launcher)

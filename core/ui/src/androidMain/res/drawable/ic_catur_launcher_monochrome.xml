@@ -8,6 +8,7 @@
             android:antialias="true"
             android:filter="true"
             android:gravity="fill"
-            android:src="@drawable/catvarah_launcher_art" />
+            android:src="@drawable/catur_launcher_art"
+            android:tint="@android:color/white" />
     </item>
 </layer-list>

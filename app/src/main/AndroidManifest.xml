@@ -117,7 +117,7 @@
             android:name="app.aaps.TrioLauncher"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/ic_catvarah_launcher"
+            android:icon="@drawable/ic_catur_launcher"
             android:label="@string/app_name_trio"
             android:targetActivity="app.aaps.ComposeMainActivity">
             <intent-filter>

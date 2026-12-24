@@ -153,10 +153,10 @@ android {
             isDefault = true
             applicationId = "info.nightscout.androidaps"
             dimension = "standard"
-            resValue("string", "app_name", "Catvāraḥ")
+            resValue("string", "app_name", "Catur")
             versionName = Versions.appVersion
-            manifestPlaceholders["appIcon"] = "@drawable/ic_catvarah_launcher"
-            manifestPlaceholders["appIconRound"] = "@drawable/ic_catvarah_launcher"
+            manifestPlaceholders["appIcon"] = "@drawable/ic_catur_launcher"
+            manifestPlaceholders["appIconRound"] = "@drawable/ic_catur_launcher"
         }
         create("pumpcontrol") {
             applicationId = "info.nightscout.aapspumpcontrol"
