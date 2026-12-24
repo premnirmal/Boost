@@ -61,7 +61,7 @@ class ManifestComponentsTest {
             assertThat(aaps.getAttribute("android:icon")).isEqualTo("\${appIcon}")
             assertThat(aaps.getAttribute("android:label")).isEqualTo("@string/app_name")
             assertThat(trio.getAttribute("android:enabled")).isEqualTo("false")
-            assertThat(trio.getAttribute("android:icon")).isEqualTo("@drawable/ic_chatur_launcher")
+            assertThat(trio.getAttribute("android:icon")).isEqualTo("@drawable/ic_trio_launcher")
             assertThat(trio.getAttribute("android:label")).isEqualTo("@string/app_name_trio")
             aliases.forEach { alias ->
                 assertThat(alias.getAttribute("android:exported")).isEqualTo("true")

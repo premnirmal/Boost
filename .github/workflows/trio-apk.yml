@@ -107,7 +107,7 @@ jobs:
 
       - name: Name the APK
         run: |
-          NAME="chatur-$(git rev-parse --short HEAD).apk"
+          NAME="boost-trio-$(git rev-parse --short HEAD).apk"
           mv app/build/outputs/apk/full/release/*.apk "$NAME"
           echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
 

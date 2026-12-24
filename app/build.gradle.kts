@@ -153,10 +153,10 @@ android {
             isDefault = true
             applicationId = "info.nightscout.androidaps"
             dimension = "standard"
-            resValue("string", "app_name", "Chatur")
+            resValue("string", "app_name", "Trio")
             versionName = Versions.appVersion
-            manifestPlaceholders["appIcon"] = "@drawable/ic_chatur_launcher"
-            manifestPlaceholders["appIconRound"] = "@drawable/ic_chatur_launcher"
+            manifestPlaceholders["appIcon"] = "@drawable/ic_trio_launcher"
+            manifestPlaceholders["appIconRound"] = "@drawable/ic_trio_launcher"
         }
         create("pumpcontrol") {
             applicationId = "info.nightscout.aapspumpcontrol"
