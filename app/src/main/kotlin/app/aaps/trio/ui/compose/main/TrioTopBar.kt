@@ -25,6 +25,6 @@ fun TrioTopBar(
 @Composable
 private fun TrioTopBarPreview() {
     AapsTheme {
-        TrioTopBar(title = "Catur")
+        TrioTopBar(title = "Chatur")
     }
 }
