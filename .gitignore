@@ -57,3 +57,6 @@ plugins/aps/src/androidHostTest/resources/boost_v5_backtest/*.csv
 plugins/aps/src/androidHostTest/resources/boost_v1_backtest/*.csv
 plugins/aps/src/androidHostTest/resources/seqfc/seqfc_fixture.json
 .cxx/
+
+# Libre 2 recordings of a real sensor are health data (Libre2Recorder). Never commit them.
+libre2-recording*.jsonl

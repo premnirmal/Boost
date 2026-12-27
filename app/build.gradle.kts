@@ -107,11 +107,21 @@ val generateAppStringOwners = tasks.register<GenerateStringOwnerRegistryTask>("g
     outputDir.set(layout.buildDirectory.dir("generated/stringOwners"))
 }
 
+/** The `aapsclient` flavours do not link Libre 2 (see the dependencies below), so they cannot import its strings. */
+val generateClientStringOwners = tasks.register<GenerateStringOwnerRegistryTask>("generateClientStringOwners") {
+    owners.set(StringOwnerModules.ALL.filterNot { it.pumpDriver })
+    packageName.set("app.aaps.di")
+    objectName.set("GeneratedStringOwners")
+    useResourceIds.set(true)
+    outputDir.set(layout.buildDirectory.dir("generated/stringOwnersClient"))
+}
+
 // AGP will not take a Provider through the SourceSet API, so the directory is attached per variant.
 // addGeneratedSourceDirectory also wires the task dependency, which a bare srcDir would not.
 androidComponents {
     onVariants { variant ->
-        variant.sources.kotlin?.addGeneratedSourceDirectory(generateAppStringOwners, GenerateStringOwnerRegistryTask::outputDir)
+        val stringOwners = if (variant.flavorName.orEmpty().startsWith("aapsclient")) generateClientStringOwners else generateAppStringOwners
+        variant.sources.kotlin?.addGeneratedSourceDirectory(stringOwners, GenerateStringOwnerRegistryTask::outputDir)
     }
 }
 android {
@@ -262,7 +272,6 @@ dependencies {
     implementation(project(":database:impl"))
     implementation(project(":database:persistence"))
     implementation(project(":pump:virtual"))
-    implementation(project(":cgm:libre2"))
     implementation(project(":workflow"))
 
     // Pump drivers — only for full + pumpcontrol flavors. Derived from the :pump:* modules included
@@ -287,6 +296,11 @@ dependencies {
             "fullImplementation"(project(it.path))
             "pumpcontrolImplementation"(project(it.path))
         }
+
+    // The Libre 2 driver reads the sensor itself, so only a master links it. An AAPSClient gets its BG
+    // from Nightscout.
+    "fullImplementation"(project(":plugins:source:libre2"))
+    "pumpcontrolImplementation"(project(":plugins:source:libre2"))
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.process)

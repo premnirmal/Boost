@@ -11,4 +11,4 @@ import app.aaps.core.interfaces.plugin.PermissionGroup
  * has no permission list to hand back. Answering null there is the truthful answer - it is not an
  * empty list that happens to work, it is "this platform does not ask".
  */
-internal expect fun bluetoothPermissionGroup(): PermissionGroup?
+expect fun bluetoothPermissionGroup(): PermissionGroup?
