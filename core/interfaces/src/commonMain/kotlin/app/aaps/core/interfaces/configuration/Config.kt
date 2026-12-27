@@ -83,6 +83,12 @@ enum class ExternalOptions(val filename: String) {
     // Advisory tier — resolves to the ALERT-severity cause of the same condition, a plain user-clearable alarm.
     EMULATE_CARELEVO_LOW_BATTERY_ALERT("emulate_carelevo_low_battery_alert"),
     EMULATE_CARELEVO_INVALID_TEMPERATURE("emulate_carelevo_invalid_temperature"),
+
+    // An emulated Libre 2 sensor instead of NFC, Bluetooth and the decoding, for the Libre 2 driver only
+    EMULATE_LIBRE2("emulate_libre2"),
+
+    // The Libre 2 driver records the bytes of the real sensor to a file in the app's private storage, for tests
+    RECORD_LIBRE2("record_libre2"),
 }
 
 @Suppress("PropertyName")

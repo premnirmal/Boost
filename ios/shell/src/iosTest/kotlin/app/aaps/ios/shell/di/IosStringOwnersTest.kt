@@ -15,6 +15,7 @@ import app.aaps.plugins.main.MainStrings
 import app.aaps.plugins.sensitivity.SensitivityStrings
 import app.aaps.plugins.smoothing.SmoothingStrings
 import app.aaps.plugins.source.SourceStrings
+import app.aaps.plugins.source.libre2.Libre2Strings
 import app.aaps.plugins.sync.SyncStrings
 import app.aaps.pump.virtual.VirtualStrings
 import app.aaps.ui.UiStrings
@@ -91,6 +92,7 @@ class IosStringOwnersTest {
             SensitivityStrings.sensitivity_oref1,
             SmoothingStrings.no_smoothing_name,
             SourceStrings.ns_client_bg,
+            Libre2Strings.libre2_name,
             SyncStrings.a11y_otp_qr_code,
             VirtualStrings.virtual_pump_type
         ).forEach { ref ->

@@ -1,14 +1,17 @@
 package app.aaps.implementation.di
 
+import android.content.Context
 import app.aaps.core.interfaces.di.ApplicationScope
 import app.aaps.core.interfaces.insulin.ConcentrationHelper
 import app.aaps.core.interfaces.logging.AAPSLogger
 import app.aaps.core.interfaces.notifications.NotificationManager
 import app.aaps.core.interfaces.notifications.SystemNotificationPlatform
 import app.aaps.core.interfaces.pump.BolusProgressData
+import app.aaps.core.interfaces.pump.ble.BleCentral
 import app.aaps.core.interfaces.resources.TextResolver
 import app.aaps.core.interfaces.rx.bus.RxBus
 import app.aaps.implementation.notifications.CommonNotificationManager
+import app.aaps.shared.impl.pump.ble.AndroidBleCentral
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -54,4 +57,9 @@ object ImplementationBindings {
         rxBus: RxBus,
         @ApplicationScope appScope: CoroutineScope
     ): NotificationManager = CommonNotificationManager(aapsLogger, rh, platform, rxBus, appScope)
+
+    /** The phone's Bluetooth. The class is in `:shared:impl` with no annotations. */
+    @Provides
+    @SingleIn(AppScope::class)
+    fun bleCentral(context: Context, aapsLogger: AAPSLogger): BleCentral = AndroidBleCentral(context, aapsLogger)
 }

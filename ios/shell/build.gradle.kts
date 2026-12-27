@@ -41,6 +41,7 @@ val migratedModules = listOf(
     ":plugins:sensitivity",
     ":plugins:smoothing",
     ":plugins:source",
+    ":plugins:source:libre2",
     ":plugins:sync",
     ":pump:virtual",
     ":shared:clientbindings",

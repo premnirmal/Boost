@@ -278,8 +278,14 @@ enum class NotificationId(
 
     // Libre 2: the sensor ends in about 1 hour, and the sensor has ended. Not URGENT: no therapy fails at once,
     // and the "BG readings missed" alarm sounds when the values stop. Appended at the END for the same reason as above.
-    LIBRE2_SENSOR_EXPIRING(NORMAL, CGM),
-    LIBRE2_SENSOR_EXPIRED(IMPORTANT, CGM);
+    // allowMultiple, because two linked sensors can have the same problem and each notice goes away on its own.
+    LIBRE2_SENSOR_EXPIRING(NORMAL, CGM, allowMultiple = true),
+    LIBRE2_SENSOR_EXPIRED(IMPORTANT, CGM, allowMultiple = true),
+
+    // Libre 2: the sensor gives no usable value, and the sensor refuses the Bluetooth link. Not URGENT, and at the END,
+    // for the same reasons as above.
+    LIBRE2_SENSOR_ERROR(IMPORTANT, CGM, allowMultiple = true),
+    LIBRE2_PAIRING_LOST(IMPORTANT, CGM, allowMultiple = true);
 
     companion object {
 

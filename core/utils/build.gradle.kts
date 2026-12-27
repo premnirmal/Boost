@@ -21,6 +21,9 @@ kotlin {
                 // transitively from there.
                 api(project.dependencies.platform(libs.kotlinx.serialization.bom))
                 api(libs.kotlinx.serialization.json)
+                // Secure random numbers for shared code (app.aaps.core.utils.crypto).
+                implementation(libs.cryptography.core)
+                implementation(libs.cryptography.provider.optimal)
             }
         }
 
