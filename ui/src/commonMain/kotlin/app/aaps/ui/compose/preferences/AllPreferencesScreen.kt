@@ -53,6 +53,9 @@ import app.aaps.core.ui.compose.preference.rememberPreferenceSectionState
 import app.aaps.core.ui.compose.preference.verticalScrollIndicators
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.ui.search.BuiltInSearchables
+import app.aaps.ui.search.SearchIndexEntry
+import app.aaps.ui.search.SearchViewModel
+import app.aaps.ui.search.SearchableContent
 import kotlinx.coroutines.launch
 
 /**
@@ -68,6 +71,8 @@ import kotlinx.coroutines.launch
  * @param onBackClick Callback when back button is clicked
  * @param modifier Modifier applied to the preference list
  * @param onConfigurationClick Optional action shown at the bottom of the settings list
+ * @param searchViewModel Shows a search bar above the settings list when set. Only used without the top bar
+ * @param onSearchResultClick Called when a search result is clicked
  */
 @Composable
 fun AllPreferencesScreen(
@@ -82,10 +87,14 @@ fun AllPreferencesScreen(
     onConfigurationClick: (() -> Unit)? = null,
     onManageClick: (() -> Unit)? = null,
     onMaintenanceClick: (() -> Unit)? = null,
+    searchViewModel: SearchViewModel? = null,
+    onSearchResultClick: (SearchIndexEntry) -> Unit = {},
 ) {
     val preferences = LocalPreferences.current
     val trioMode by preferences.observe(BooleanKey.GeneralTrioMode).collectAsStateWithLifecycle()
     val config = LocalConfig.current
+    // Read here and not only in the search area: a plugin switched from the results changes the list below.
+    val searchState = searchViewModel?.uiState?.collectAsStateWithLifecycle()?.value
     // Look up plugins by interface
     val autotunePlugin = activePlugin.getSpecificPluginsListByInterface(Autotune::class).firstOrNull()
 
@@ -185,12 +194,12 @@ fun AllPreferencesScreen(
         LocalNavigateToCompose provides { screen -> composeScreen = screen }
     ) {
         ProvidePreferenceTheme {
-            val content: @Composable (PaddingValues) -> Unit = { paddingValues ->
+            val content: @Composable (PaddingValues, Modifier) -> Unit = { paddingValues, listModifier ->
                 val listState = rememberLazyListState()
                 val sectionState = rememberPreferenceSectionState()
                 LazyColumn(
                     modifier = Modifier
-                        .then(modifier)
+                        .then(listModifier)
                         .fillMaxSize()
                         .padding(paddingValues)
                         .verticalScrollIndicators(listState),
@@ -281,10 +290,19 @@ fun AllPreferencesScreen(
                             }
                         )
                     },
-                    content = content
+                    content = { paddingValues -> content(paddingValues, modifier) }
                 )
+            } else if (searchViewModel != null && searchState != null) {
+                SearchableContent(
+                    searchUiState = searchState,
+                    searchViewModel = searchViewModel,
+                    onResultClick = onSearchResultClick,
+                    modifier = modifier
+                ) {
+                    content(PaddingValues(), Modifier)
+                }
             } else {
-                content(PaddingValues())
+                content(PaddingValues(), modifier)
             }
         }
     }

@@ -49,6 +49,7 @@ import app.aaps.ui.compose.scenesSheet.ScenesViewModel
 import app.aaps.ui.compose.treatmentsSheet.TreatmentViewModel
 import app.aaps.ui.search.M3SearchBar
 import app.aaps.ui.search.SearchIndexEntry
+import app.aaps.ui.search.SearchPluginSwitchDialogs
 import app.aaps.ui.search.SearchResults
 import app.aaps.ui.search.SearchViewModel
 import kotlinx.coroutines.launch
@@ -217,23 +218,7 @@ fun BoostOverviewHost(
     }
 
     // Plugin enable/disable confirmations raised from search results, as on the main overview.
-    searchState.pluginSwitchConfirmation?.let { confirmation ->
-        OkCancelDialog(
-            title = stringResource(CoreUiStrings.configbuilder_switch_confirmation_title),
-            message = stringResource(CoreUiStrings.configbuilder_switch_confirmation, confirmation.fromName, confirmation.toName),
-            onConfirm = { searchViewModel.confirmPluginSwitch() },
-            onDismiss = { searchViewModel.dismissPluginSwitch() }
-        )
-    }
-
-    searchState.hardwarePumpConfirmation?.let { confirmation ->
-        OkCancelDialog(
-            title = stringResource(CoreUiStrings.confirmation),
-            message = confirmation.message,
-            onConfirm = { searchViewModel.confirmHardwarePump() },
-            onDismiss = { searchViewModel.dismissHardwarePump() }
-        )
-    }
+    SearchPluginSwitchDialogs(searchState, searchViewModel)
 
     if (showNotificationSheet && notifications.isNotEmpty()) {
         NotificationBottomSheet(

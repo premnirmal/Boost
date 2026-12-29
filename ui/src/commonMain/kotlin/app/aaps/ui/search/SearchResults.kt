@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.aaps.core.interfaces.plugin.PluginBase
 import app.aaps.core.keys.interfaces.ClientRole
 import app.aaps.core.ui.CoreUiStrings
+import app.aaps.core.ui.compose.LocalBottomBarPadding
 import app.aaps.core.ui.compose.masterEditingEnabled
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.core.ui.search.SearchableItem
@@ -96,7 +97,8 @@ fun SearchResults(
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 8.dp)
+                        // Room for a floating bottom bar (Trio), so the last result can scroll above it.
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + LocalBottomBarPadding.current)
                     ) {
                         // Show each category with its results
                         SearchCategory.entries.forEach { category ->

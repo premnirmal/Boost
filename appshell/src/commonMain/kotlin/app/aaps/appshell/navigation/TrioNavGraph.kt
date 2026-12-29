@@ -36,12 +36,15 @@ import app.aaps.ui.compose.tempTarget.TempTargetManagementViewModel
 import app.aaps.ui.compose.treatments.TreatmentsScreen
 import app.aaps.ui.compose.treatments.viewmodels.TreatmentsViewModel
 import app.aaps.ui.search.BuiltInSearchables
+import app.aaps.ui.search.SearchIndexEntry
+import app.aaps.ui.search.SearchViewModel
 
 fun NavGraphBuilder.trioNavGraph(
     navController: NavHostController,
     treatmentsViewModel: TreatmentsViewModel,
     tempTargetManagementViewModel: TempTargetManagementViewModel,
     statsViewModel: StatsViewModel,
+    searchViewModel: SearchViewModel,
     activePlugin: ActivePlugin,
     rh: TextResolver,
     builtInSearchables: BuiltInSearchables,
@@ -57,7 +60,8 @@ fun NavGraphBuilder.trioNavGraph(
     ) -> Unit,
     aboutDialog: (@Composable (() -> Unit) -> Unit)?,
     onManageClick: (() -> Unit)?,
-    onMaintenanceClick: (() -> Unit)?
+    onMaintenanceClick: (() -> Unit)?,
+    onSearchResultClick: (SearchIndexEntry) -> Unit
 ) {
     composable(AppRoute.TrioTreatmentList.route) {
         trioTabScaffold(
@@ -145,7 +149,9 @@ fun NavGraphBuilder.trioNavGraph(
                 showSimpleModeHiddenPreferences = true,
                 onConfigurationClick = { navController.navigate(AppRoute.Configuration.route) },
                 onManageClick = onManageClick,
-                onMaintenanceClick = onMaintenanceClick
+                onMaintenanceClick = onMaintenanceClick,
+                searchViewModel = searchViewModel,
+                onSearchResultClick = onSearchResultClick
             )
         }
         if (showAboutDialog) {

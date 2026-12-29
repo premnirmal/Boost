@@ -707,6 +707,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                 treatmentsViewModel = treatmentsViewModel,
                 tempTargetManagementViewModel = tempTargetManagementViewModel,
                 statsViewModel = statsViewModel,
+                searchViewModel = searchViewModel,
                 activePlugin = activePlugin,
                 rh = rh,
                 builtInSearchables = builtInSearchables,
@@ -741,7 +742,8 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                     )
                 },
                 onManageClick = { checkNotNull(trioManageState).show() },
-                onMaintenanceClick = { handleNavigationRequest(NavigationRequest.Element(ElementType.MAINTENANCE), navController) }
+                onMaintenanceClick = { handleNavigationRequest(NavigationRequest.Element(ElementType.MAINTENANCE), navController) },
+                onSearchResultClick = { entry -> handleSearchResultClick(entry, navController) }
             )
 
             // The Boost V2 overview is Android only, so its route is added here rather than in the
@@ -817,6 +819,14 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                 val confirmation by mainViewModel.actionConfirmation.collectAsStateWithLifecycle()
                 confirmation?.let {
                     MainActionConfirmationDialog(it, mainViewModel::executeConfirmableAction, mainViewModel::dismissActionConfirmation)
+                }
+                // About can be opened from the search in the settings tab.
+                if (state.showAboutDialog) {
+                    AboutAlertDialog(
+                        data = mainViewModel.buildAboutDialogData(stringResource(R.string.app_name)),
+                        onDismiss = { mainViewModel.setShowAboutDialog(false) },
+                        onOpenBatteryHelp = if (mainViewModel.showBatteryHelp) ({ mainViewModel.openBatteryHelp() }) else null
+                    )
                 }
                 val snackbarHostState = remember { SnackbarHostState() }
                 MaintenanceDialogs(
