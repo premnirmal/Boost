@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -54,21 +56,20 @@ class SearchableContentTest {
     }
 
     @Test
-    fun `the search bar is shown above the content`() {
+    fun `only the content is shown while the search is not active`() {
         show()
 
-        compose.onNodeWithText("Search").assertIsDisplayed()
         compose.onNodeWithText("Settings list").assertIsDisplayed()
+        compose.onNodeWithText("Search").assertDoesNotExist()
         compose.onNodeWithText("No results found").assertDoesNotExist()
     }
 
     @Test
-    fun `a tap on the search bar opens the results and clear closes them`() {
+    fun `an active search shows a focused bar and the results, and clear closes them`() {
         show()
 
-        compose.onNodeWithText("Search").performClick()
-        compose.waitForIdle()
-        assertThat(searchViewModel.uiState.value.isSearchActive).isTrue()
+        compose.runOnIdle { searchViewModel.onSearchModeActivated() }
+        compose.onNode(hasSetTextAction()).assertIsDisplayed().assertIsFocused()
         compose.onNodeWithText("No results found").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Clear").performClick()

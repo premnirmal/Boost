@@ -17,6 +17,7 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,7 +72,7 @@ import kotlinx.coroutines.launch
  * @param onBackClick Callback when back button is clicked
  * @param modifier Modifier applied to the preference list
  * @param onConfigurationClick Optional action shown at the bottom of the settings list
- * @param searchViewModel Shows a search bar above the settings list when set. Only used without the top bar
+ * @param searchViewModel Shows the search over the settings list while it is active. Only used without the top bar
  * @param onSearchResultClick Called when a search result is clicked
  */
 @Composable
@@ -172,6 +173,11 @@ fun AllPreferencesScreen(
         snackbarScope.launch { snackbarHostState.showSnackbar(message) }
     }
     var composeScreen: ComposeScreenContent? by remember { mutableStateOf(null) }
+
+    // The search button is in the top bar, so it can be pressed while a sub screen is open.
+    // Close the sub screen then, or the search would stay hidden behind it.
+    val isSearchActive = searchState?.isSearchActive == true
+    LaunchedEffect(isSearchActive) { if (isSearchActive) composeScreen = null }
 
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),

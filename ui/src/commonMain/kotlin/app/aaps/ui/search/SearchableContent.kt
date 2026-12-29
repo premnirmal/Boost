@@ -1,16 +1,20 @@
 package app.aaps.ui.search
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.aaps.core.ui.compose.AapsSpacing
 
 /**
- * A search bar with [content] below it. While the search is active, the results cover the content.
+ * Shows [content], and covers it with a search bar and the results while the search is active.
  *
+ * Nothing is shown for the search while it is not active, so the screen needs its own button that
+ * calls [SearchViewModel.onSearchModeActivated].
  * The content stays composed under the results, so its scroll position is kept when the search closes.
  *
  * @param searchUiState Current state of [searchViewModel]
@@ -27,21 +31,18 @@ fun SearchableContent(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
-        M3SearchBar(
-            query = searchUiState.query,
-            isActive = searchUiState.isSearchActive,
-            onQueryChange = { searchViewModel.onQueryChanged(it) },
-            onClearClick = { searchViewModel.clearQuery() },
-            onActiveChange = { active ->
-                if (active) searchViewModel.onSearchModeActivated()
-                else searchViewModel.onSearchModeDeactivated()
-            },
-            modifier = Modifier.padding(horizontal = AapsSpacing.extraLarge, vertical = AapsSpacing.medium)
-        )
-        Box(modifier = Modifier.weight(1f)) {
-            content()
-            if (searchUiState.isSearchActive) {
+    Box(modifier = modifier.fillMaxSize()) {
+        content()
+        if (searchUiState.isSearchActive) {
+            Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                M3SearchBar(
+                    query = searchUiState.query,
+                    isActive = true,
+                    onQueryChange = { searchViewModel.onQueryChanged(it) },
+                    onClearClick = { searchViewModel.clearQuery() },
+                    onActiveChange = { active -> if (!active) searchViewModel.onSearchModeDeactivated() },
+                    modifier = Modifier.padding(horizontal = AapsSpacing.extraLarge, vertical = AapsSpacing.medium)
+                )
                 SearchResults(
                     results = searchUiState.results,
                     wikiResults = searchUiState.wikiResults,
@@ -50,7 +51,8 @@ fun SearchableContent(
                     wikiOffline = searchUiState.wikiOffline,
                     revision = searchUiState.revision,
                     onResultClick = onResultClick,
-                    onPluginToggle = { plugin -> searchViewModel.togglePlugin(plugin) }
+                    onPluginToggle = { plugin -> searchViewModel.togglePlugin(plugin) },
+                    modifier = Modifier.weight(1f)
                 )
             }
         }

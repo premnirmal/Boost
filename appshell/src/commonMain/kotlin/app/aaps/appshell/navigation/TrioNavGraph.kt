@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,6 +140,12 @@ fun NavGraphBuilder.trioNavGraph(
                         showAboutDialog = true
                     }
                 )
+                IconButton(onClick = { searchViewModel.onSearchModeActivated() }) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = stringResource(CoreUiStrings.search)
+                    )
+                }
             }
         ) { paddingValues ->
             AllPreferencesScreen(
