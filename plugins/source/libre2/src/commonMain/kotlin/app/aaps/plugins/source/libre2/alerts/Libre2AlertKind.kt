@@ -12,7 +12,7 @@ import app.aaps.plugins.source.libre2.Libre2Strings
  * The glucose alarms have no kind: AAPS's own BG alarms raise those.
  *
  * @property notification how loud the alert is comes from it.
- * @property text the text of the alert. The first placeholder is the serial number of the sensor.
+ * @property text the text of the alert. The first placeholder is the end of the serial number of the sensor.
  */
 enum class Libre2AlertKind(val notification: NotificationId, val text: TextRef) {
 
@@ -22,9 +22,12 @@ enum class Libre2AlertKind(val notification: NotificationId, val text: TextRef) 
     /** The sensor refuses the Bluetooth link. No reading until the user scans it again. */
     PAIRING_LOST(NotificationId.LIBRE2_PAIRING_LOST, Libre2Strings.libre2_alert_pairing_lost_text),
 
-    /** The sensor ends in about 1 hour. No reading after that unless the user starts a new one. */
+    /** The sensor ends in about 1 hour. The user has to start a new one. */
     SENSOR_ENDING(NotificationId.LIBRE2_SENSOR_EXPIRING, Libre2Strings.libre2_sensor_expiring),
 
-    /** The sensor has ended. No reading. */
+    /** The wear time is over, but the sensor still gives values, for some hours at most. No reading after that. */
+    SENSOR_OVERTIME(NotificationId.LIBRE2_SENSOR_OVERTIME, Libre2Strings.libre2_sensor_overtime),
+
+    /** The wear time is over and the sensor gives no more values. No reading. */
     SENSOR_ENDED(NotificationId.LIBRE2_SENSOR_EXPIRED, Libre2Strings.libre2_sensor_expired)
 }
