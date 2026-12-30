@@ -33,7 +33,10 @@ import app.aaps.core.ui.compose.pump.tickerFlow
 import app.aaps.pump.omnipod.common.bledriver.pod.definition.ActivationProgress
 import app.aaps.pump.omnipod.common.bledriver.pod.definition.AlertType
 import app.aaps.pump.omnipod.common.bledriver.pod.definition.PodConstants
+import app.aaps.pump.omnipod.common.bledriver.pod.definition.PodStatus
+import app.aaps.pump.omnipod.common.bledriver.pod.definition.isFault
 import app.aaps.pump.omnipod.common.ui.compose.podExpiryRows
+import app.aaps.pump.omnipod.common.ui.podFaultTextOrNull
 import app.aaps.pump.omnipod.omnipod5.O5PumpPlugin
 import app.aaps.pump.omnipod.omnipod5.bledriver.pod.state.O5PodStateManager
 import app.aaps.pump.omnipod.omnipod5.bledriver.pod.state.expiry
@@ -68,6 +71,7 @@ import java.util.Locale
 import java.util.TimeZone
 import app.aaps.core.ui.R as CoreUiR
 import app.aaps.pump.omnipod.common.R as CommonR
+import app.aaps.pump.omnipod.omnipod5.R as O5R
 
 /**
  * O5's pod-status display screen, mirroring
@@ -197,7 +201,7 @@ class O5OverviewViewModel @Inject constructor(
             add(PumpInfoRow(label = rh.gs(CommonR.string.omnipod_common_overview_time_on_pod), value = timeOnPodValue, level = timeLevel))
 
             podStateManager.podActivatedAt?.let {
-                add(PumpInfoRow(label = rh.gs(CommonR.string.omnipod_common_overview_pod_activated_at), value = dateUtil.dateAndTimeString(it)))
+                add(PumpInfoRow(label = rh.gs(O5R.string.omnipod_5_overview_pod_activated_at), value = dateUtil.dateAndTimeString(it)))
             }
 
             val expiresAt = podStateManager.expiry
@@ -244,9 +248,11 @@ class O5OverviewViewModel @Inject constructor(
             add(PumpInfoRow(label = rh.gs(CommonR.string.omnipod_common_overview_pod_active_alerts), value = alertsText))
 
             val errors = buildList {
-                podStateManager.alarmType?.let { alarm ->
-                    add(rh.gs(CommonR.string.omnipod_common_pod_status_pod_fault_description, alarm.code, alarm.toString()))
-                    faultTimeText()?.let { add(rh.gs(CommonR.string.omnipod_common_two_strings_concatenated_by_colon, rh.gs(CommonR.string.omnipod_common_pod_fault_time_label), it)) }
+                // Why the pod stopped for good: its fault, an activation that took too long, or an alarm with no code yet.
+                // The fault code NONE is no fault.
+                podFaultTextOrNull(rh, podStateManager.alarmType, podStateManager.podStatus)?.let { add(it) }
+                if (podStateManager.alarmType.isFault()) {
+                    faultTimeText()?.let { add(rh.gs(CommonR.string.omnipod_common_two_strings_concatenated_by_colon, rh.gs(O5R.string.omnipod_5_pod_fault_time_label), it)) }
                 }
             }
             val errorsText = if (errors.isEmpty()) PLACEHOLDER else errors.joinToString("\n")
@@ -300,18 +306,22 @@ class O5OverviewViewModel @Inject constructor(
     private fun buildManagementActions(): List<ScreenAction> {
         isQueueEmpty()
         val activated = podStateManager.activationProgress == ActivationProgress.COMPLETED
+        // A pod in alarm, or a pod that reports LUMP_OF_COAL, cannot finish its activation. Activate only fails again, so
+        // "Deactivate Pod" takes its place, also before the activation is complete.
+        val activationCannotFinish = !activated && (podStateManager.alarmType.isFault() || podStateManager.podStatus == PodStatus.ALARM ||
+            podStateManager.isPodActivationTimeExceeded)
 
         return listOf(
             ScreenAction(
                 label = rh.gs(CommonR.string.omnipod_common_pod_management_button_activate_pod),
                 icon = Icons.Filled.PlayArrow,
-                visible = !activated,
+                visible = !activated && !activationCannotFinish,
                 onClick = { onActivatePodClicked() }
             ),
             ScreenAction(
                 label = rh.gs(CommonR.string.omnipod_common_pod_management_button_deactivate_pod),
                 icon = Icons.Filled.Pause,
-                visible = activated,
+                visible = activated || activationCannotFinish,
                 enabled = podStateManager.bluetoothAddress != null || podStateManager.ltk != null,
                 onClick = { _events.tryEmit(OmnipodOverviewEvent.StartDeactivation) }
             ),

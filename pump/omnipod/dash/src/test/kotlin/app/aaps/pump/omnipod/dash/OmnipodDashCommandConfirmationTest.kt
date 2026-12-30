@@ -14,9 +14,10 @@ import app.aaps.core.interfaces.resources.ResourceHelper
 import app.aaps.core.interfaces.rx.AapsSchedulers
 import app.aaps.core.interfaces.rx.bus.RxBus
 import app.aaps.core.interfaces.rx.events.EventProfileChangeRequested
-import app.aaps.core.interfaces.ui.UiInteraction
 import app.aaps.core.keys.interfaces.Preferences
+import app.aaps.pump.omnipod.common.alerts.OmnipodAlerts
 import app.aaps.pump.omnipod.common.bledriver.pod.definition.BasalProgram
+import app.aaps.pump.omnipod.common.bledriver.pod.definition.BolusType
 import app.aaps.pump.omnipod.common.bledriver.pod.state.CommandConfirmed
 import app.aaps.pump.omnipod.common.bledriver.pod.state.OmnipodDashPodStateManager
 import app.aaps.pump.omnipod.common.definition.OmnipodCommandType
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.after
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -63,6 +66,8 @@ class OmnipodDashCommandConfirmationTest {
     @BeforeEach
     fun setUp() {
         podStateManager = mock()
+        // A mock would give 0 for this and for the next number, so every command would read the status first.
+        whenever(podStateManager.sequenceNumberOfLastProgrammingCommand).thenReturn(null)
         history = mock()
         pumpSync = mock()
         commandQueue = mock()
@@ -79,7 +84,7 @@ class OmnipodDashCommandConfirmationTest {
             pumpSync = pumpSync,
             rxBus = rxBus,
             aapsSchedulers = mock<AapsSchedulers>(),
-            uiInteraction = mock<UiInteraction>(),
+            omnipodAlerts = mock<OmnipodAlerts>(),
             notificationManager = notificationManager,
             pumpEnactResultProvider = { mock<PumpEnactResult>() },
             bolusProgressData = mock<BolusProgressData>(),
@@ -99,7 +104,6 @@ class OmnipodDashCommandConfirmationTest {
         verifyBlocking(commandQueue, timeout(2_000)) { customCommand(any<CommandDisableSuspendAlerts>()) }
         verify(podStateManager).basalProgram = basalProgram
         verify(podStateManager).tempBasal = null
-        verify(notificationManager).dismiss(NotificationId.OMNIPOD_POD_SUSPENDED)
         verify(notificationManager).dismiss(NotificationId.OMNIPOD_TIME_OUT_OF_SYNC)
     }
 
@@ -168,6 +172,69 @@ class OmnipodDashCommandConfirmationTest {
         verifyBlocking(pumpSync) { syncStopTemporaryBasalWithPumpId(eq(CREATED_AT), eq(HISTORY_ID), eq(PumpType.OMNIPOD_DASH), any(), any()) }
         verifyBlocking(commandQueue, timeout(2_000)) { customCommand(any<CommandDisableSuspendAlerts>()) }
     }
+
+    /**
+     * The end of a bolus is stored at once: the state manager marks it complete and stores it. Else an app restart before
+     * the next status read finds the stopped bolus still running.
+     */
+    @Test
+    fun `a confirmed bolus stop marks the bolus complete in the state manager`() = runBlocking<Unit> {
+        givenHistoryEntry(OmnipodCommandType.CANCEL_BOLUS)
+        whenever(podStateManager.lastBolus).thenReturn(runningBolus())
+
+        sut.handleCommandConfirmation(confirmation(success = true))
+
+        verify(podStateManager).markLastBolusComplete()
+    }
+
+    @Test
+    fun `a pod fault marks a running bolus complete in the state manager`() = runBlocking<Unit> {
+        whenever(podStateManager.isPodKaput).thenReturn(true)
+        whenever(pumpSync.expectedPumpState()).thenReturn(PumpSync.PumpState(null, null, null, null, "test"))
+        whenever(podStateManager.lastBolus).thenReturn(runningBolus())
+
+        sut.checkPodKaput().blockingAwait()
+
+        verify(podStateManager).markLastBolusComplete()
+    }
+
+    /**
+     * The loop's 0 % temp basal ran when the pod stopped with a fault. AAPS writes the pump suspend record at once, which
+     * ends the loop's record. Before, the loop's record stayed until its planned end (real Dash pod, 2026-12-20).
+     */
+    @Test
+    fun `a pod fault during a 0 percent temp basal of the loop writes the pump suspend record`() = runBlocking<Unit> {
+        whenever(podStateManager.isPodKaput).thenReturn(true)
+        whenever(pumpSync.expectedPumpState()).thenReturn(stateWithTempBasal(PumpSync.TemporaryBasalType.NORMAL))
+
+        sut.checkPodKaput().blockingAwait()
+
+        verifyBlocking(pumpSync) {
+            syncTemporaryBasalWithPumpId(
+                any(), any(), any(), eq(true), eq(PumpSync.TemporaryBasalType.PUMP_SUSPEND), any(), eq(PumpType.OMNIPOD_DASH), any()
+            )
+        }
+    }
+
+    /** Each status read of a pod with a fault runs this check. The pump suspend record is written only once. */
+    @Test
+    fun `a pod fault with a running pump suspend record writes no new record`() = runBlocking<Unit> {
+        whenever(podStateManager.isPodKaput).thenReturn(true)
+        whenever(pumpSync.expectedPumpState()).thenReturn(stateWithTempBasal(PumpSync.TemporaryBasalType.PUMP_SUSPEND))
+
+        sut.checkPodKaput().blockingAwait()
+
+        verifyBlocking(pumpSync, never()) { syncTemporaryBasalWithPumpId(any(), any(), any(), any(), anyOrNull(), any(), any(), any()) }
+    }
+
+    private fun stateWithTempBasal(type: PumpSync.TemporaryBasalType) = PumpSync.PumpState(
+        PumpSync.PumpState.TemporaryBasal(CREATED_AT, 120 * 60_000L, 0.0, true, type, 1, 1), null, null, null, "test"
+    )
+
+    private fun runningBolus() = OmnipodDashPodStateManager.LastBolus(
+        startTime = CREATED_AT, requestedUnits = 2.0, bolusUnitsRemaining = 1.0, deliveryComplete = false, historyId = HISTORY_ID,
+        bolusType = BolusType.DEFAULT
+    )
 
     private fun givenHistoryEntry(commandType: OmnipodCommandType) {
         whenever(history.getById(HISTORY_ID)).thenReturn(

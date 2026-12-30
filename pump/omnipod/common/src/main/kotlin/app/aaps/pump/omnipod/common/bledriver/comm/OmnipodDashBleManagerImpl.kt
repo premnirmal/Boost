@@ -48,6 +48,12 @@ class OmnipodDashBleManagerImpl(
         podState.successfulConnections++
     }
 
+    /** A paired pod advertises its own id. */
+    override fun findPairedPod(): String =
+        bleDeviceManager.createPodScanner().scanForPod(PodScanner.SCAN_FOR_SERVICE_UUID, ids.podId.toLong()).address
+
+    override fun storeAddressFoundAgain(address: String) = podState.replaceBluetoothAddress(address)
+
     override fun pairNewPod(): Observable<PodEvent> = Observable.create { emitter ->
         acquireBusy()
         try {

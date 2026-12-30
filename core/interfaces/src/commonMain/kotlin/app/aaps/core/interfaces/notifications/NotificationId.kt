@@ -285,7 +285,14 @@ enum class NotificationId(
     // Libre 2: the sensor gives no usable value, and the sensor refuses the Bluetooth link. Not URGENT, and at the END,
     // for the same reasons as above.
     LIBRE2_SENSOR_ERROR(IMPORTANT, CGM, allowMultiple = true),
-    LIBRE2_PAIRING_LOST(IMPORTANT, CGM, allowMultiple = true);
+    LIBRE2_PAIRING_LOST(IMPORTANT, CGM, allowMultiple = true),
+
+    // Omnipod Dash and Omnipod 5: what the pod reports, one card for each kind of alert (`OmnipodAlertKind`), so each
+    // goes away on its own. The driver sets the level of each. Appended at the END for the same reason as above.
+    OMNIPOD_ALERT(URGENT, PUMP, allowMultiple = true),
+
+    /** The wear time of a Libre 2 sensor is over, but it still gives values. */
+    LIBRE2_SENSOR_OVERTIME(NORMAL, CGM, allowMultiple = true);
 
     companion object {
 

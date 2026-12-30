@@ -13,6 +13,7 @@ import app.aaps.pump.omnipod.omnipod5.history.database.HistoryRecordDao
 import app.aaps.pump.omnipod.omnipod5.history.database.HistoryRecordEntity
 import com.google.common.truth.Truth.assertThat
 import io.reactivex.rxjava3.core.Completable
+import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.core.Single
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -91,6 +92,7 @@ class O5HistoryTest {
 
     @Test
     fun `history creates a record with the shared bolus type`() {
+        whenever(dao.highestId()).thenReturn(Maybe.empty())
         val bolus = BolusRecord(0.2, BolusType.BASAL_CORRECTION)
         whenever(dao.save(any())).thenReturn(Single.just(42L))
 

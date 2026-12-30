@@ -75,6 +75,8 @@ class OmnipodDashTimeChangeTest : TestBaseWithProfile() {
             aapsSchedulers, mock(), notificationManager, pumpEnactResultProvider, mock(), mock(), mock(), mock()
         )
         whenever(state.isPodRunning).thenReturn(true)
+        // A mock would give 0 for this and for the next number, so every command would read the status first.
+        whenever(state.sequenceNumberOfLastProgrammingCommand).thenReturn(null)
         whenever(state.isActivationCompleted).thenReturn(true)
         whenever(state.deliveryStatus).thenAnswer { delivery }
         whenever(state.isSuspended).thenAnswer { delivery.suspended() }
@@ -217,7 +219,7 @@ class OmnipodDashTimeChangeTest : TestBaseWithProfile() {
 
         val result = plugin.executeCustomCommand(CommandHandleTimeChange(false))
 
-        assertThat(result.success).isTrue()
+        assertThat(result.success).isFalse()
         assertThat(inProgress).isTrue()
         assertThat(loopAllowed()).isFalse()
     }

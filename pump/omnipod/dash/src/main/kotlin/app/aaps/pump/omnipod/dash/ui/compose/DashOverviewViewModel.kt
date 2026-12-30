@@ -41,6 +41,8 @@ import app.aaps.pump.omnipod.common.OMNIPOD_DURATION_LABELS
 import app.aaps.pump.omnipod.common.bledriver.pod.definition.ActivationProgress
 import app.aaps.pump.omnipod.common.bledriver.pod.definition.AlertType
 import app.aaps.pump.omnipod.common.bledriver.pod.definition.PodConstants
+import app.aaps.pump.omnipod.common.bledriver.pod.definition.PodStatus
+import app.aaps.pump.omnipod.common.bledriver.pod.definition.isFault
 import app.aaps.pump.omnipod.common.bledriver.pod.state.OmnipodDashPodStateManager
 import app.aaps.pump.omnipod.common.queue.command.CommandHandleTimeChange
 import app.aaps.pump.omnipod.common.queue.command.CommandPlayTestBeep
@@ -48,6 +50,7 @@ import app.aaps.pump.omnipod.common.queue.command.CommandResumeDelivery
 import app.aaps.pump.omnipod.common.queue.command.CommandSilenceAlerts
 import app.aaps.pump.omnipod.common.queue.command.CommandSuspendDelivery
 import app.aaps.pump.omnipod.common.ui.compose.podExpiryRows
+import app.aaps.pump.omnipod.common.ui.podFaultTextOrNull
 import app.aaps.pump.omnipod.common.ui.wizard.compose.ActivationType
 import app.aaps.pump.omnipod.common.ui.wizard.compose.OmnipodOverviewEvent
 import app.aaps.pump.omnipod.dash.OmnipodDashPumpPlugin
@@ -158,7 +161,7 @@ class DashOverviewViewModel(
         // Bluetooth section (Dash-specific)
         add(
             PumpInfoRow(
-                label = rh.gs(R.string.omnipod_dash_overview_bluetooth_address),
+                label = rh.gs(CommonR.string.omnipod_common_overview_bluetooth_address),
                 value = podStateManager.bluetoothAddress ?: PLACEHOLDER
             )
         )
@@ -174,7 +177,7 @@ class DashOverviewViewModel(
         }
         add(
             PumpInfoRow(
-                label = rh.gs(R.string.omnipod_dash_overview_bluetooth_connection_quality),
+                label = rh.gs(CommonR.string.omnipod_common_overview_bluetooth_connection_quality),
                 value = connQuality,
                 level = connLevel
             )
@@ -183,7 +186,7 @@ class DashOverviewViewModel(
         if (config.isEngineeringMode()) {
             add(
                 PumpInfoRow(
-                    label = rh.gs(R.string.omnipod_dash_overview_delivery_status),
+                    label = rh.gs(CommonR.string.omnipod_common_overview_delivery_status),
                     value = podStateManager.deliveryStatus?.toString() ?: PLACEHOLDER
                 )
             )
@@ -214,7 +217,7 @@ class DashOverviewViewModel(
             add(
                 PumpInfoRow(
                     label = rh.gs(CommonR.string.omnipod_common_overview_firmware_version),
-                    value = rh.gs(R.string.omnipod_dash_overview_firmware_version_value, podStateManager.firmwareVersion.toString(), podStateManager.bluetoothVersion.toString())
+                    value = rh.gs(CommonR.string.omnipod_common_overview_firmware_version_value, podStateManager.firmwareVersion.toString(), podStateManager.bluetoothVersion.toString())
                 )
             )
 
@@ -297,9 +300,9 @@ class DashOverviewViewModel(
 
             // Errors
             val errors = buildList {
-                podStateManager.alarmType?.let {
-                    add(rh.gs(CommonR.string.omnipod_common_pod_status_pod_fault_description, it.value, it.toString()))
-                }
+                // Why the pod stopped for good: its fault, an activation that took too long, or an alarm with no code yet.
+                // The fault code NONE is no fault.
+                podFaultTextOrNull(rh, podStateManager.alarmType, podStateManager.podStatus)?.let { add(it) }
             }
             val errorsText = if (errors.isEmpty()) PLACEHOLDER else errors.joinToString("\n")
             val errorsLevel = if (errors.isEmpty()) StatusLevel.NORMAL else StatusLevel.CRITICAL
@@ -366,12 +369,16 @@ class DashOverviewViewModel(
 
     private fun buildManagementActions(): List<ScreenAction> {
         isQueueEmpty()
+        // A pod in alarm, or a pod that reports LUMP_OF_COAL, cannot finish its activation: only "Deactivate Pod" is left.
+        val activationCannotFinish = !podStateManager.isActivationCompleted &&
+            (podStateManager.alarmType.isFault() || podStateManager.podStatus == PodStatus.ALARM ||
+                podStateManager.podStatus?.isActivationTimeExceeded() == true)
 
         return listOf(
             ScreenAction(
                 label = rh.gs(CommonR.string.omnipod_common_pod_management_button_activate_pod),
                 icon = Icons.Filled.PlayArrow,
-                visible = !podStateManager.isActivationCompleted,
+                visible = !podStateManager.isActivationCompleted && !activationCannotFinish,
                 onClick = { onActivatePodClicked() }
             ),
             ScreenAction(
@@ -520,8 +527,8 @@ class DashOverviewViewModel(
             AlertType.EXPIRATION_IMMINENT -> CommonR.string.omnipod_common_alert_expiration
             AlertType.USER_SET_EXPIRATION -> CommonR.string.omnipod_common_alert_expiration_advisory
             AlertType.AUTO_OFF            -> CommonR.string.omnipod_common_alert_shutdown_imminent
-            AlertType.SUSPEND_IN_PROGRESS -> R.string.omnipod_common_alert_delivery_suspended
-            AlertType.SUSPEND_ENDED       -> R.string.omnipod_common_alert_delivery_suspended
+            AlertType.SUSPEND_IN_PROGRESS -> CommonR.string.omnipod_common_alert_delivery_suspended
+            AlertType.SUSPEND_ENDED       -> CommonR.string.omnipod_common_alert_delivery_suspended
             else                          -> CommonR.string.omnipod_common_alert_unknown_alert
         }
         return rh.gs(id)

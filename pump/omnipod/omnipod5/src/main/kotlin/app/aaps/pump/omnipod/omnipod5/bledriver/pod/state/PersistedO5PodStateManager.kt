@@ -295,13 +295,6 @@ class PersistedO5PodStateManager @Inject constructor(
         }
     }
 
-    override var alarmSynced: Boolean
-        get() = podState.alarmSynced
-        set(value) {
-            podState.alarmSynced = value
-            store()
-        }
-
     override val podActivatedAt: Long? get() = podState.podActivatedAt
     override val triggeredAlertTimes: Map<AlertType, Short>? get() = podState.triggeredAlertTimes
 
@@ -330,13 +323,6 @@ class PersistedO5PodStateManager @Inject constructor(
         get() = podState.lastBasalCorrectionTime
         set(value) {
             podState.lastBasalCorrectionTime = value
-            store()
-        }
-
-    override var basalCorrectionInProgress: Boolean
-        get() = podState.basalCorrectionInProgress
-        set(value) {
-            podState.basalCorrectionInProgress = value
             store()
         }
 
@@ -610,14 +596,12 @@ class PersistedO5PodStateManager @Inject constructor(
         var occlusionAlarm: Boolean? = null,
         var podStatusWhenAlarmOccurred: PodStatus? = null,
         var rssi: Short? = null,
-        var alarmSynced: Boolean = false,
         var podActivatedAt: Long? = null,
         var triggeredAlertTimes: Map<AlertType, Short>? = null,
         var suspendAlertsEnabled: Boolean = true,
         var syncedAlertSettings: O5PodStateManager.SyncedAlertSettings? = null,
         var basalExpected: Double? = null,
         var lastBasalCorrectionTime: Long? = null,
-        var basalCorrectionInProgress: Boolean = false,
         var cumulativeBolusPulsesDelivered: Short? = null
     ) : Serializable
 }

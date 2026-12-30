@@ -60,6 +60,22 @@ class O5BolusAccountingTest : TestBase() {
         it.pendingDoseCommand = pending()
     }
 
+    /**
+     * The app is killed after the bolus started and before the first status read, and starts again. The first status
+     * read after the restart must count the pulses until then as bolus. A real Dash pod (2026-12-21) counted them as
+     * basal, because its record of the bolus was not stored yet.
+     */
+    @Test
+    fun `a restart before the first status of a bolus counts its pulses as bolus`() {
+        started(persisted = true)
+
+        val state = manager(persisted = true)
+        state.updateFromDefaultStatusResponse(status(126, 4))
+
+        assertThat(state.cumulativeBolusPulsesDelivered).isEqualTo(26.toShort())
+        assertThat(state.basalPulsesDelivered).isEqualTo(100.toShort())
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = [false, true])
     fun `active and repeated status add only bolus progress and leave concurrent basal in basal`(persisted: Boolean) {
@@ -122,10 +138,10 @@ class O5BolusAccountingTest : TestBase() {
     fun `partial cancellation keeps progress through stop retries and restart`(persisted: Boolean) {
         var state = started(persisted)
         state.updateFromDefaultStatusResponse(status(114, 16))
-        state.pendingDoseCommand = state.pendingDoseCommand!!.copy(bolusCancelRequested = true, bolusCancelSequenceNumber = 6)
+        state.pendingDoseCommand = state.pendingDoseCommand!!.copy(bolusCancelRequested = true, bolusCancelSequenceNumbers = listOf(6))
         if (persisted) state = manager(true)
         state.updateFromDefaultStatusResponse(status(118, 12, sequence = 6, delivery = DeliveryStatus.BASAL_ACTIVE))
-        state.pendingDoseCommand = state.pendingDoseCommand!!.copy(bolusCancelSequenceNumber = 7)
+        state.pendingDoseCommand = state.pendingDoseCommand!!.copy(bolusCancelSequenceNumbers = listOf(6, 7))
         state.updateFromDefaultStatusResponse(status(118, 12, sequence = 7, delivery = DeliveryStatus.BASAL_ACTIVE))
         assertThat(state.cumulativeBolusPulsesDelivered).isEqualTo(18.toShort())
         assertThat(state.basalPulsesDelivered).isEqualTo(100.toShort())
@@ -171,7 +187,7 @@ class O5BolusAccountingTest : TestBase() {
     @ValueSource(booleans = [false, true])
     fun `stop sequence alone does not prove unknown bolus delivery`(persisted: Boolean) {
         var state = started(persisted)
-        state.pendingDoseCommand = pending().copy(bolusCancelRequested = true, bolusCancelSequenceNumber = 6)
+        state.pendingDoseCommand = pending().copy(bolusCancelRequested = true, bolusCancelSequenceNumbers = listOf(6))
         if (persisted) state = manager(true)
         state.updateFromDefaultStatusResponse(status(110, 0, sequence = 6, delivery = DeliveryStatus.BASAL_ACTIVE))
         assertThat(state.pendingDoseCommand!!.confirmedByStatus).isFalse()

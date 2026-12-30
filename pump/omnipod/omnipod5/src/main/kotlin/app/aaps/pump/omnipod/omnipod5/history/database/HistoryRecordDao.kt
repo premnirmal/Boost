@@ -8,6 +8,7 @@ import androidx.room.Delete
 import app.aaps.pump.omnipod.common.history.data.InitialResult
 import app.aaps.pump.omnipod.common.history.data.ResolvedResult
 import io.reactivex.rxjava3.core.Completable
+import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.core.Single
 
 @Dao
@@ -24,6 +25,10 @@ abstract class HistoryRecordDao {
 
     @Query("SELECT * FROM historyrecords WHERE id = :id LIMIT 1")
     abstract fun byIdBlocking(id: Long): HistoryRecordEntity?
+
+    /** The highest id in the file, or null when there is no record. */
+    @Query("SELECT MAX(id) FROM historyrecords")
+    abstract fun highestId(): Maybe<Long>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract fun save(record: HistoryRecordEntity): Single<Long>

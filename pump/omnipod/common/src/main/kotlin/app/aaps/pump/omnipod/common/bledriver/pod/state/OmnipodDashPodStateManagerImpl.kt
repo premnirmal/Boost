@@ -38,6 +38,7 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.EnumSet
 import java.util.TimeZone
+import kotlin.concurrent.Volatile
 
 @Inject
 class OmnipodDashPodStateManagerImpl(
@@ -48,7 +49,8 @@ class OmnipodDashPodStateManagerImpl(
 
     private val gson = Gson()
 
-    private var _podState: PodState? = null
+    /** Read without the lock first (see [podState]), so it must be volatile: else a thread can see a state that is not built yet. */
+    @Volatile private var _podState: PodState? = null
 
     /** The stored text this manager last read or wrote. A different text in storage was written by something else. */
     @Volatile private var lastStored: String? = null
@@ -117,6 +119,11 @@ class OmnipodDashPodStateManagerImpl(
                 throw IllegalStateException("Trying to set Bluetooth Address to $bluetoothAddress, but it is already set to ${podState.bluetoothAddress}")
             }
         }
+
+    override fun replaceBluetoothAddress(address: String) {
+        podState.bluetoothAddress = address
+        store()
+    }
 
     override var connectionAttempts: Int
         @Synchronized
@@ -278,7 +285,7 @@ class OmnipodDashPodStateManagerImpl(
         // Compute basal delivered in insulin units
         get() = (basalPulsesDelivered ?: 0) * PodConstants.POD_PULSE_BOLUS_UNITS
 
-    private val basalDrift: Double
+    override val basalDrift: Double
         // Compute drift (actual - expected: positive = over-delivery, negative = under-delivery)
         get() = basalDelivered - (podState.basalExpected ?: basalDelivered)
 
@@ -412,12 +419,6 @@ class OmnipodDashPodStateManagerImpl(
             store()
         }
 
-    override var basalCorrectionInProgress: Boolean
-        get() = podState.basalCorrectionInProgress
-        set(value) {
-            podState.basalCorrectionInProgress = value
-        }
-
     override val lastStatusResponseReceived: Long
         get() = podState.lastStatusResponseReceived
 
@@ -474,13 +475,6 @@ class OmnipodDashPodStateManagerImpl(
             return null
         }
 
-    override var alarmSynced: Boolean
-        get() = podState.alarmSynced
-        set(value) {
-            podState.alarmSynced = value
-            store()
-        }
-
     override var bluetoothConnectionState: OmnipodDashPodStateManager.BluetoothConnectionState
         @Synchronized
         get() = podState.bluetoothConnectionState
@@ -515,14 +509,25 @@ class OmnipodDashPodStateManagerImpl(
 
     @Synchronized
     override fun createLastBolus(requestedUnits: Double, historyId: Long, bolusType: BolusType) {
+        // The record is made after the answer that confirmed the bolus was read, so that answer is not in it. Mostly
+        // it is the answer to the bolus command, and all of the bolus is left. When that answer was lost, a later
+        // status confirms the bolus, and the pod may have given a part or all of it by then. Without this a pod that
+        // stopped with a fault before that status had its bolus counted as 0 U.
+        val unitsRemaining = podState.bolusPulsesRemaining
+            ?.let { Round.roundTo(it * PodConstants.POD_PULSE_BOLUS_UNITS, PodConstants.POD_PULSE_BOLUS_UNITS) }
+            ?.takeIf { it in 0.0..requestedUnits }
+            ?: requestedUnits
         podState.lastBolus = OmnipodDashPodStateManager.LastBolus(
             startTime = System.currentTimeMillis(),
             requestedUnits = requestedUnits,
-            bolusUnitsRemaining = requestedUnits,
-            deliveryComplete = false, // cancelled, delivered 100% or pod failure
+            bolusUnitsRemaining = unitsRemaining,
+            deliveryComplete = unitsRemaining == 0.0, // cancelled, delivered 100% or pod failure
             historyId = historyId,
             bolusType = bolusType
         )
+        // Stored at once: after an app restart during the bolus, the first status read needs this record to count
+        // the pulses that the pod gave until then as bolus. Without it they were counted as basal.
+        store()
     }
 
     @Synchronized
@@ -533,6 +538,7 @@ class OmnipodDashPodStateManagerImpl(
             this.deliveryComplete = true
         }
             ?: logger.error(LTag.PUMP, "Trying to mark null bolus as complete")
+        store()
 
         return lastBolus
     }
@@ -559,7 +565,10 @@ class OmnipodDashPodStateManagerImpl(
             if (activeCommand == null) {
                 val command = OmnipodDashPodStateManager.ActiveCommand(
                     podState.messageSequenceNumber,
-                    createdRealtime = SystemClock.elapsedRealtime(),
+                    // Always later than the last status answer: that answer came before this command, so it says
+                    // nothing about it, also when both fall in the same millisecond. A status read can come right
+                    // before a command, see `OmnipodDashPumpPlugin.avoidSequenceClash`.
+                    createdRealtime = maxOf(SystemClock.elapsedRealtime(), podState.lastStatusResponseReceived + 1),
                     historyId = historyId,
                     sendError = null,
                     basalProgram = basalProgram,
@@ -832,10 +841,11 @@ class OmnipodDashPodStateManagerImpl(
 
         updateBasalExpected(now)
         
-        // Update bolus pulses delivered (exclude basal corrections)
+        // Update bolus pulses delivered. The pulses of a basal correction are basal. Its type is stored with the bolus, so
+        // this also holds after an app restart during the correction.
         podState.bolusPulsesDelivered = podState.bolusPulsesDelivered?.let {
             podState.pulsesDelivered
-                ?.takeIf { podState.lastBolus?.deliveryComplete == false && !podState.basalCorrectionInProgress }
+                ?.takeIf { podState.lastBolus?.let { !it.deliveryComplete && it.bolusType != BolusType.BASAL_CORRECTION } == true }
                 ?.let { previousTotalPulses ->
                     (it + calculateBolusPulseIncrease(
                         previousTotalPulses,
@@ -859,11 +869,18 @@ class OmnipodDashPodStateManagerImpl(
 
         podState.lastUpdatedSystem = now
         podState.lastStatusResponseReceived = nowRealtime
+        podState.bolusPulsesRemaining = bolusPulsesRemaining
         updateLastBolusFromResponse(bolusPulsesRemaining)
     }
 
     @Synchronized
     override fun updateBasalExpected(now: Long) {
+        // A pod with a fault gives no insulin any more. After AAPS has stored the fault, the basal that the pod should
+        // give does not grow. Else the basal drift shows a shortfall that grows with the profile basal for as long as
+        // the pod stays connected. The answer that reports the fault still adds the basal up to that answer, as AAPS
+        // also counts the basal until it sees the fault: in updatePodState, podState.podStatus is then still the one
+        // of the answer before. No basal correction is given on such a pod (needsBasalCorrection).
+        if (isPodKaput) return
         val start = podState.basalExpectedUpdatedAt ?: podState.lastUpdatedSystem
         val end = maxOf(start, now)
         if (end != now) {
@@ -1011,6 +1028,9 @@ class OmnipodDashPodStateManagerImpl(
     override fun reset() {
         podState = PodState()
         store()
+        // The pod is gone: what the overview shows of it (the reservoir, the last bolus) must go too, and not stay
+        // until the next status read (nightscout/AndroidAPS#5566).
+        rxBus.send(EventOmnipodDashPumpValuesChanged())
     }
 
     private fun store() {
@@ -1080,7 +1100,6 @@ class OmnipodDashPodStateManagerImpl(
         var timeZoneOffset: Int? = null,
         var timeZoneUpdated: Long? = null,
         var timeChangeInProgress: Boolean = false,
-        var alarmSynced: Boolean = false,
         var suspendAlertsEnabled: Boolean = false,
 
         var bleVersion: SoftwareVersion? = null,
@@ -1102,6 +1121,8 @@ class OmnipodDashPodStateManagerImpl(
 
         var pulsesDelivered: Short? = null,
         var pulsesRemaining: Short? = null,
+        /** The bolus pulses left, as the pod last reported them. Null in a state saved before this field was added. */
+        var bolusPulsesRemaining: Short? = null,
         var podStatus: PodStatus? = null,
         var deliveryStatus: DeliveryStatus? = null,
         var minutesSinceActivation: Short? = null,
@@ -1118,7 +1139,6 @@ class OmnipodDashPodStateManagerImpl(
         var basalExpected: Double? = null,  // Initialized to actual on first drift calculation
         var basalExpectedUpdatedAt: Long? = null, // Null in state saved before this field was added
         
-        var lastBasalCorrectionTime: Long? = null,  // Timestamp of last basal correction attempt (for cooldown)
-        @Transient var basalCorrectionInProgress: Boolean = false  // Transient flag: true while basal correction is delivering
+        var lastBasalCorrectionTime: Long? = null  // Timestamp of last basal correction attempt (for cooldown)
     ) : Serializable
 }

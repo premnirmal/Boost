@@ -9,6 +9,7 @@ import app.aaps.pump.omnipod.common.bledriver.comm.exceptions.FailedToConnectExc
 import app.aaps.pump.omnipod.common.bledriver.comm.exceptions.MessageIOException
 import app.aaps.pump.omnipod.common.bledriver.comm.exceptions.NotConnectedException
 import app.aaps.pump.omnipod.common.bledriver.comm.exceptions.SessionEstablishmentException
+import app.aaps.pump.omnipod.common.bledriver.comm.exceptions.UnknownPodAddressException
 import app.aaps.pump.omnipod.common.bledriver.comm.interfaces.device.BleDeviceManager
 import app.aaps.pump.omnipod.common.bledriver.comm.interfaces.session.BleConnection
 import app.aaps.pump.omnipod.common.bledriver.comm.session.CommandAckError
@@ -45,6 +46,16 @@ abstract class SharedBleManager(
     protected abstract fun updateEapAkaSequenceNumber(sequenceNumber: Long)
     protected abstract fun commitEapAkaSequenceNumber()
     protected abstract fun recordSuccessfulConnection()
+
+    /**
+     * Scans for the pod that AAPS has now, and returns its address on this phone. The stored address does not work when
+     * a settings import brought it from another phone.
+     */
+    protected abstract fun findPairedPod(): String
+
+    /** Stores the address that [findPairedPod] gave. Called only when the pod at this address has proved that it has our key. */
+    protected abstract fun storeAddressFoundAgain(address: String)
+
     /**
      * Called on the subscription thread after a command write succeeds or its confirmation fails.
      * It is not called if sending the command fails.
@@ -139,29 +150,43 @@ abstract class SharedBleManager(
         Observable.create { emitter ->
             acquireBusy()
             var busyReleasedBeforeCompletion = false
+            var addressFoundAgain: String? = null
             try {
                 emitter.onNext(PodEvent.BluetoothConnecting)
                 val address = bluetoothAddress
                     ?: throw FailedToConnectException("Missing bluetoothAddress, activate the pod first")
                 if (!bleDeviceManager.isBluetoothAvailable()) throw ConnectException("Bluetooth not available")
-                if (!bleDeviceManager.ensureBondedIfRequired(address)) {
-                    throw ConnectException("Bluetooth not available or bonding failed")
-                }
                 val conn = connection ?: createConnection(address).also { connection = it }
                 if (conn.connectionState() is Connected && conn.session != null) {
                     emitter.onNext(PodEvent.AlreadyConnected(address))
                     complete(emitter::onComplete) { busyReleasedBeforeCompletion = true }
                     return@create
                 }
-                conn.connect(connectionWaitCond)
-                emitter.onNext(PodEvent.BluetoothConnected(address))
+                try {
+                    conn.connect(connectionWaitCond)
+                } catch (_: UnknownPodAddressException) {
+                    if (connectionWaitCond.stopConnection?.count == 0L) throw ConnectException("stopConnecting called")
+                    aapsLogger.info(LTag.PUMPBTCOMM, "This phone does not know the stored address of the $connectionName, scanning for it")
+                    val found = findPairedPod()
+                    addressFoundAgain = found
+                    createConnection(found).also { connection = it }.connect(connectionWaitCond)
+                }
+                emitter.onNext(PodEvent.BluetoothConnected(addressFoundAgain ?: address))
                 emitter.onNext(PodEvent.EstablishingSession)
                 establishSession(1.toByte())
+                // Only our pod can make a session with our key. So another pod in range never becomes the stored one.
+                addressFoundAgain?.let {
+                    storeAddressFoundAgain(it)
+                    aapsLogger.info(LTag.PUMPBTCOMM, "Found the $connectionName again, its address on this phone is stored")
+                }
+                addressFoundAgain = null
                 emitter.onNext(PodEvent.Connected)
                 complete(emitter::onComplete) { busyReleasedBeforeCompletion = true }
             } catch (ex: Exception) {
                 aapsLogger.error(LTag.PUMPBTCOMM, "$connectionName connection failed", ex)
                 disconnect(false)
+                // The next connect starts from the stored address again.
+                if (addressFoundAgain != null) connection = null
                 emitter.tryOnError(ex)
             } finally {
                 if (!busyReleasedBeforeCompletion) busy.set(false)

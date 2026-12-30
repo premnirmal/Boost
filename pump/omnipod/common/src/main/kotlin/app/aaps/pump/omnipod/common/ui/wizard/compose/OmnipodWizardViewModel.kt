@@ -42,14 +42,6 @@ enum class ActivationType {
 }
 
 /**
- * Wizard type: activation or deactivation flow.
- */
-enum class WizardType {
-
-    ACTIVATION, DEACTIVATION
-}
-
-/**
  * Action execution state for action steps (InitializePod, InsertCannula, DeactivatePod).
  */
 sealed class ActionState {
@@ -95,7 +87,6 @@ abstract class OmnipodWizardViewModel(
     val canGoBack: StateFlow<Boolean> = _canGoBack
 
     private var wizardPages: List<OmnipodWizardStep> = emptyList()
-    private var wizardType: WizardType = WizardType.ACTIVATION
 
     /** Set to true by concrete VMs after init (insulins loaded, site rotation entries cached). */
     protected val _ready = MutableStateFlow(false)
@@ -109,6 +100,14 @@ abstract class OmnipodWizardViewModel(
     val actionState: StateFlow<ActionState> = _actionState
 
     protected val disposable = CompositeDisposable()
+
+    private val _actionStartedAt = MutableStateFlow<Long?>(null)
+
+    /**
+     * The time (epoch ms) when the action of the current step started, or null when no action runs. The step screen
+     * counts the seconds from it. It is kept here, so the count does not start again when the screen rotates.
+     */
+    val actionStartedAt: StateFlow<Long?> = _actionStartedAt
 
     // endregion
 
@@ -262,7 +261,6 @@ abstract class OmnipodWizardViewModel(
     // region Initialization
 
     fun initializeActivation(type: ActivationType) {
-        wizardType = WizardType.ACTIVATION
         wizardPages = buildList {
             if (_needsProfileGate.value) add(OmnipodWizardStep.PROFILE_GATE)
             if (type == ActivationType.LONG) {
@@ -281,8 +279,12 @@ abstract class OmnipodWizardViewModel(
         _canGoBack.value = false
     }
 
+    /**
+     * Also called from the error of an activation step, when the pod cannot finish its activation: the user goes on to
+     * the deactivation in the same wizard, so the error of that step must not stay.
+     */
     fun initializeDeactivation() {
-        wizardType = WizardType.DEACTIVATION
+        _actionState.value = ActionState.Idle
         wizardPages = listOf(
             OmnipodWizardStep.START_POD_DEACTIVATION,
             OmnipodWizardStep.DEACTIVATE_POD,
@@ -334,6 +336,7 @@ abstract class OmnipodWizardViewModel(
      */
     fun executeAction() {
         val step = _currentStep.value ?: return
+        _actionStartedAt.value = System.currentTimeMillis()
         _actionState.value = ActionState.Executing
 
         disposable += getActionForStep(step)
@@ -341,6 +344,7 @@ abstract class OmnipodWizardViewModel(
             .observeOn(aapsSchedulers.main)
             .subscribeBy(
                 onSuccess = { result ->
+                    _actionStartedAt.value = null
                     if (result.success) {
                         _actionState.value = ActionState.Success(result)
                     } else {
@@ -350,6 +354,7 @@ abstract class OmnipodWizardViewModel(
                     }
                 },
                 onError = { throwable ->
+                    _actionStartedAt.value = null
                     logger.error(LTag.PUMP, "Error executing wizard action for step $step", throwable)
                     _actionState.value = ActionState.Error(
                         throwable.message ?: "Unexpected error"

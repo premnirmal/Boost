@@ -53,13 +53,15 @@ interface OmnipodDashPodStateManager {
     val time: ZonedDateTime?
     val timeDrift: java.time.Duration?
     val expiry: ZonedDateTime?
-    var alarmSynced: Boolean
 
     val messageSequenceNumber: Short
     val sequenceNumberOfLastProgrammingCommand: Short?
     val activationTime: Long?
     var uniqueId: Long? // TODO make Int
     var bluetoothAddress: String?
+
+    /** The same pod has another address on this phone. [bluetoothAddress] itself can be set only once for a pod. */
+    fun replaceBluetoothAddress(address: String)
     var ltk: ByteArray?
     var eapAkaSequenceNumber: Long
 
@@ -160,8 +162,12 @@ interface OmnipodDashPodStateManager {
 
     fun updateLowReservoirAlertSettings(lowReservoirAlertEnabled: Boolean, lowReservoirAlertUnits: Int): Completable
 
+    /**
+     * The basal the pod gave minus the basal it should have given, in units. Below 0 the pod is behind, and a basal
+     * correction can make that up (see [needsBasalCorrection]).
+     */
+    val basalDrift: Double
     var lastBasalCorrectionTime: Long?
-    var basalCorrectionInProgress: Boolean
     fun needsBasalCorrection(): Boolean
 
     data class ActiveCommand(
@@ -198,11 +204,6 @@ interface OmnipodDashPodStateManager {
             } else {
                 null
             }
-        }
-
-        fun markComplete(): Double {
-            this.deliveryComplete = true
-            return requestedUnits - bolusUnitsRemaining
         }
     }
 

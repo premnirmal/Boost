@@ -32,6 +32,7 @@ import app.aaps.pump.omnipod.common.bledriver.pod.response.VersionResponse
 import app.aaps.pump.omnipod.common.definition.OmnipodCommandType
 import app.aaps.pump.omnipod.common.keys.OmnipodBooleanPreferenceKey
 import app.aaps.pump.omnipod.common.keys.OmnipodIntPreferenceKey
+import app.aaps.pump.omnipod.common.ui.activationErrorText
 import app.aaps.pump.omnipod.common.util.mapProfileToBasalProgram
 import app.aaps.pump.omnipod.omnipod5.bledriver.comm.O5BleManager
 import app.aaps.pump.omnipod.omnipod5.bledriver.pod.definition.O5_FIXED_NONCE
@@ -62,7 +63,8 @@ internal class O5PodActivation(
     private val pumpSync: PumpSync,
     private val notificationManager: NotificationManager,
     private val pumpEnactResultProvider: () -> PumpEnactResult,
-    private val aapsLogger: AAPSLogger
+    private val aapsLogger: AAPSLogger,
+    private val clock: O5Clock
 ) {
 
     private fun requirePodId(): Int =
@@ -177,7 +179,7 @@ internal class O5PodActivation(
             if (podStateManager.activationProgress == ActivationProgress.PRIMING) {
                 val pulses = podStateManager.firstPrimeBolusVolume ?: 0
                 val pulseRateEighthSeconds = podStateManager.primePulseRate ?: 8
-                Thread.sleep(pulses.toLong() * pulseRateEighthSeconds.toLong() * 1000 / 8)
+                clock.sleep(pulses.toLong() * pulseRateEighthSeconds.toLong() * 1000 / 8)
             }
 
             if (podStateManager.activationProgress.isBefore(ActivationProgress.PRIME_COMPLETED)) {
@@ -200,7 +202,7 @@ internal class O5PodActivation(
             pumpEnactResultProvider().success(true).enacted(true)
         } catch (throwable: Exception) {
             aapsLogger.error(LTag.PUMP, "Error in O5 Pod activation part 1", throwable)
-            pumpEnactResultProvider().success(false).enacted(false).comment(I8n.textFromException(throwable, rh))
+            pumpEnactResultProvider().success(false).enacted(false).comment(activationStepErrorText(throwable))
         } finally {
             bleManager.isActivationRunning = false
         }
@@ -210,10 +212,9 @@ internal class O5PodActivation(
     suspend fun insertCannula(): PumpEnactResult {
         bleManager.isActivationRunning = true
         return try {
-            val profile = pumpSync.expectedPumpState().profile ?: throw IllegalStateException("No profile set")
-            val basalProgram = mapProfileToBasalProgram(profile, PumpType.OMNIPOD_5)
-
             if (podStateManager.activationProgress.isBefore(ActivationProgress.PROGRAMMED_BASAL)) {
+                val profile = pumpSync.expectedPumpState().profile ?: throw IllegalStateException("No profile set")
+                val basalProgram = mapProfileToBasalProgram(profile, PumpType.OMNIPOD_5)
                 val basalBeeps = preferences.get(OmnipodBooleanPreferenceKey.BasalBeepsEnabled)
                 val cmd = ProgramBasalCommand.Builder()
                     .setUniqueId(requirePodId())
@@ -224,6 +225,10 @@ internal class O5PodActivation(
                     .setCurrentTime(Date())
                     .build()
                 bleManager.sendCommand(cmd, DefaultStatusResponse::class).ignoreElements().await()
+                // Stored at once, with the step. A later part of this step can fail, and the profile can change before
+                // the retry. The retry does not send the program again, so the program of the new profile is not the
+                // one on the pod. When they differ, the profile is written again after the activation.
+                podStateManager.basalProgram = basalProgram
                 podStateManager.updateTimeZone()
                 ensureActivationTimeNotExceeded()
                 podStateManager.activationProgress = ActivationProgress.PROGRAMMED_BASAL
@@ -263,7 +268,7 @@ internal class O5PodActivation(
             if (podStateManager.activationProgress == ActivationProgress.INSERTING_CANNULA) {
                 val pulses = podStateManager.secondPrimeBolusVolume ?: 0
                 val pulseRateEighthSeconds = podStateManager.primePulseRate ?: 8
-                Thread.sleep(pulses.toLong() * pulseRateEighthSeconds.toLong() * 1000 / 8)
+                clock.sleep(pulses.toLong() * pulseRateEighthSeconds.toLong() * 1000 / 8)
             }
 
             if (podStateManager.activationProgress.isBefore(ActivationProgress.CANNULA_INSERTED)) {
@@ -281,7 +286,6 @@ internal class O5PodActivation(
                 podStateManager.activationProgress = ActivationProgress.CANNULA_INSERTED
             }
 
-            podStateManager.basalProgram = basalProgram
             // Also ends the zero "no delivery" temp basal that O5PumpPlugin records while no pod
             // is running (connectNewPump defaults to endRunning = true, and stops it under the
             // serial it was recorded with).
@@ -294,17 +298,26 @@ internal class O5PodActivation(
                 timestamp = System.currentTimeMillis(), type = TE.Type.INSULIN_CHANGE, pumpType = PumpType.OMNIPOD_5, pumpSerial = serial
             )
             notificationManager.dismiss(NotificationId.OMNIPOD_POD_NOT_ATTACHED)
+            // The pod runs its basal program. The 0 U/h of the time before it can be in the pod state as well, for up to
+            // the life of a pod, and then no basal is expected from this pod and no correction is given.
+            podStateManager.activeTempBasalStartTime = null
+            podStateManager.activeTempBasalRate = null
+            podStateManager.activeTempBasalDurationMinutes = null
             podStateManager.activationProgress = ActivationProgress.COMPLETED
             podStateManager.cumulativeBolusPulsesDelivered = podStateManager.totalPulsesDelivered ?: 0
             history.recordSuccess(OmnipodCommandType.INSERT_CANNULA)
             pumpEnactResultProvider().success(true).enacted(true)
         } catch (throwable: Exception) {
             aapsLogger.error(LTag.PUMP, "Error in O5 Pod activation part 2", throwable)
-            pumpEnactResultProvider().success(false).enacted(false).comment(I8n.textFromException(throwable, rh))
+            pumpEnactResultProvider().success(false).enacted(false).comment(activationStepErrorText(throwable))
         } finally {
             bleManager.isActivationRunning = false
         }
     }
+
+    /** The error of a failed activation step for the user: the fault of the pod when it has one. */
+    private fun activationStepErrorText(throwable: Throwable): String =
+        activationErrorText(rh, podStateManager.alarmType, podStateManager.podStatus) { I8n.textFromException(throwable, rh) }
 
     private fun ensureActivationTimeNotExceeded() {
         if (podStateManager.isPodActivationTimeExceeded) {

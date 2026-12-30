@@ -1,7 +1,9 @@
 package app.aaps.pump.omnipod.omnipod5.ui.wizard.compose
+
+import app.aaps.pump.omnipod.common.bledriver.pod.definition.PodStatus
+import app.aaps.pump.omnipod.common.bledriver.pod.definition.isFault
 import app.aaps.pump.omnipod.common.ui.wizard.compose.OmnipodWizardStep
 import app.aaps.pump.omnipod.common.ui.wizard.compose.OmnipodWizardViewModel
-import app.aaps.pump.omnipod.common.R
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Stable
@@ -35,6 +37,7 @@ import io.reactivex.rxjava3.core.Single
 import kotlinx.coroutines.rx3.rxSingle
 import app.aaps.pump.omnipod.common.R as CommonR
 import app.aaps.core.ui.R as CoreUiR
+import app.aaps.pump.omnipod.omnipod5.R as O5R
 
 /**
  * The pod wizard of Omnipod 5: activation (pairing, priming, cannula) and deactivation.
@@ -108,7 +111,8 @@ class O5OmnipodWizardViewModel @Inject constructor(
         o5PumpPlugin.removeDiscardedPod()
     }
 
-    override fun isPodInAlarm(): Boolean = podStateManager.alarmType != null
+    // The pod does not send its fault code by itself, so it can report ALARM before the code is read.
+    override fun isPodInAlarm(): Boolean = podStateManager.alarmType.isFault() || podStateManager.podStatus == PodStatus.ALARM
 
     override fun isPodActivationTimeExceeded(): Boolean = podStateManager.isPodActivationTimeExceeded
 
@@ -136,9 +140,9 @@ class O5OmnipodWizardViewModel @Inject constructor(
     @StringRes
     override fun getTextForStep(step: OmnipodWizardStep): Int = when (step) {
         OmnipodWizardStep.PROFILE_GATE           -> 0
-        OmnipodWizardStep.START_POD_ACTIVATION   -> CommonR.string.omnipod_5_pod_activation_wizard_start_pod_activation_text
+        OmnipodWizardStep.START_POD_ACTIVATION   -> O5R.string.omnipod_5_pod_activation_wizard_start_pod_activation_text
         OmnipodWizardStep.SELECT_INSULIN         -> CoreUiR.string.select_insulin_description
-        OmnipodWizardStep.INITIALIZE_POD         -> CommonR.string.omnipod_5_pod_activation_wizard_initialize_pod_text
+        OmnipodWizardStep.INITIALIZE_POD         -> O5R.string.omnipod_5_pod_activation_wizard_initialize_pod_text
         OmnipodWizardStep.SITE_LOCATION          -> CoreUiR.string.select_site_location
         OmnipodWizardStep.ATTACH_POD             -> CommonR.string.omnipod_common_pod_activation_wizard_attach_pod_text
         OmnipodWizardStep.INSERT_CANNULA         -> CommonR.string.omnipod_common_pod_activation_wizard_insert_cannula_text
