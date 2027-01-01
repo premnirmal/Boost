@@ -69,13 +69,13 @@ class TrioUiIsolationTest {
     }
 
     @Test
-    fun `the heart rate graph follows the Trio glucose window and existing enable settings`() {
+    fun `the heart rate graph follows the Trio glucose window and the HR integration setting`() {
         val overview = File(root, "app/src/main/kotlin/app/aaps/trio/ui/compose/overview/TrioOverviewScreen.kt").readText()
         assertThat(overview).contains("preferences.observe(BooleanKey.ApsBoostHrIntegrationEnabled)")
-        assertThat(overview).contains("preferences.observe(BooleanKey.ApsBoostHealthConnectHrEnabled)")
+        // Health Connect is only a source of readings, so it does not show the graph on its own.
+        assertThat(overview).doesNotContain("ApsBoostHealthConnectHrEnabled")
         val chart = overview.substringAfter("graphContent = { chartHeight ->").substringBefore("if (showNotificationSheet")
-        assertThat(chart).contains("val heartRateShown = heartRateIntegrationEnabled || healthConnectHrEnabled")
-        assertThat(chart).contains("heartRateEnabled = heartRateShown")
+        assertThat(chart).contains("heartRateEnabled = heartRateIntegrationEnabled")
         // The heart rate band is drawn on a Canvas from the glucose chart's own viewport, not with Vico,
         // so it pans and zooms in the same frame as the glucose chart.
         val glucose = File(root, "app/src/main/kotlin/app/aaps/trio/ui/compose/overview/GlucoseChart.kt").readText()

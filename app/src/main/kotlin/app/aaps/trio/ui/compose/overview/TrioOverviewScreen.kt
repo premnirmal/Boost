@@ -144,7 +144,6 @@ fun TrioOverviewScreen(
 ) = with(model) {
     val preferences = LocalPreferences.current
     val heartRateIntegrationEnabled by preferences.observe(BooleanKey.ApsBoostHrIntegrationEnabled).collectAsStateWithLifecycle()
-    val healthConnectHrEnabled by preferences.observe(BooleanKey.ApsBoostHealthConnectHrEnabled).collectAsStateWithLifecycle()
     val bgInfoState by graphViewModel.bgInfoState.collectAsStateWithLifecycle()
     val predictions by graphViewModel.predictionsFlow.collectAsStateWithLifecycle()
     val sensitivityUiState by chipsViewModel.sensitivityUiState.collectAsStateWithLifecycle()
@@ -253,14 +252,13 @@ fun TrioOverviewScreen(
         formatDuration = formatDuration,
         modifier = modifier,
         graphContent = { chartHeight ->
-            val heartRateShown = heartRateIntegrationEnabled || healthConnectHrEnabled
             GlucoseChart(
                 graphViewModel = graphViewModel,
                 resetEvents = chartResetEvents,
                 // Leave room for the heart rate band below the chart
-                height = (if (heartRateShown) chartHeight - (GraphConfig.DEFAULT_GRAPH_HEIGHT_DP - 20).dp else chartHeight) + 20.dp,
+                height = (if (heartRateIntegrationEnabled) chartHeight - (GraphConfig.DEFAULT_GRAPH_HEIGHT_DP - 20).dp else chartHeight) + 20.dp,
                 modifier = Modifier.fillMaxWidth(),
-                heartRateEnabled = heartRateShown
+                heartRateEnabled = heartRateIntegrationEnabled
             )
         }
     )
