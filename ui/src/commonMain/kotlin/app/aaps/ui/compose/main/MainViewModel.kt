@@ -257,7 +257,6 @@ class MainViewModel(
     val actionConfirmation: StateFlow<ActionConfirmation?> = _actionConfirmation.asStateFlow()
 
     val versionName: String get() = config.VERSION_NAME
-    val appTitle: String get() = rh.gs(config.appName)
     val showAdvancedMenuItems: Boolean get() = !config.TRIO
     val calcProgressFlow: StateFlow<Int> = overviewDataCache.calcProgressFlow
     val timeInRangeToday: StateFlow<TimeInRangeToday?> get() = trioOverviewData.timeInRangeToday
