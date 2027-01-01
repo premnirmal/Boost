@@ -309,6 +309,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
 
     testImplementation(project(":shared:tests"))
+    // Compose UI tests on the JVM, as in :ui
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.org.robolectric)
+    testImplementation(libs.androidx.compose.ui.test.manifest)
+    testRuntimeOnly(libs.org.junit.vintage.engine)
     androidTestImplementation(project(":shared:tests"))
     androidTestImplementation(libs.androidx.test.rules)
     // UiAutomator for the in-process E2E UI test (app/src/androidTest/.../e2e). Drives the real
