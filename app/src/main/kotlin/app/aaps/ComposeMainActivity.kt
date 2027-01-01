@@ -662,7 +662,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                         clientControlActionDispatcher = clientControlActionDispatcher,
                         commandQueue = commandQueue,
                         pumpCommunicationStatus = pumpCommunicationStatus,
-                        appName = stringResource(R.string.app_name),
+                        appName = mainViewModel.appTitle,
                         authorizationFailedMessage = stringResource(R.string.authorizationfailed),
                         onNavigate = { request -> handleNavigationRequest(request, navController) },
                         onSearchResultClick = { entry -> handleSearchResultClick(entry, navController) },
@@ -736,7 +736,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                 },
                 aboutDialog = { onDismiss ->
                     AboutAlertDialog(
-                        data = mainViewModel.buildAboutDialogData(stringResource(R.string.app_name)),
+                        data = mainViewModel.buildAboutDialogData(mainViewModel.appTitle),
                         onDismiss = onDismiss,
                         onOpenBatteryHelp = if (mainViewModel.showBatteryHelp) ({ mainViewModel.openBatteryHelp() }) else null
                     )
@@ -794,7 +794,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                 )
                 if (state.showAboutDialog) {
                     AboutAlertDialog(
-                        data = mainViewModel.buildAboutDialogData(stringResource(R.string.app_name)),
+                        data = mainViewModel.buildAboutDialogData(mainViewModel.appTitle),
                         onDismiss = { mainViewModel.setShowAboutDialog(false) },
                         onOpenBatteryHelp = if (mainViewModel.showBatteryHelp) ({ mainViewModel.openBatteryHelp() }) else null
                     )
@@ -823,7 +823,7 @@ class ComposeMainActivity : MetroAppCompatActivity() {
                 // About can be opened from the search in the settings tab.
                 if (state.showAboutDialog) {
                     AboutAlertDialog(
-                        data = mainViewModel.buildAboutDialogData(stringResource(R.string.app_name)),
+                        data = mainViewModel.buildAboutDialogData(mainViewModel.appTitle),
                         onDismiss = { mainViewModel.setShowAboutDialog(false) },
                         onOpenBatteryHelp = if (mainViewModel.showBatteryHelp) ({ mainViewModel.openBatteryHelp() }) else null
                     )

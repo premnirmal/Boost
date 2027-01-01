@@ -69,7 +69,9 @@ class ConfigImpl(
     // non-null String, so it would fail graph creation in every test. The line above survives it only
     // because string concatenation prints "null".
     override val deviceManufacturer: String = Build.MANUFACTURER ?: ""
-    override val appName: TextRef = TextRef.AndroidRes(R.string.app_name)
+    // Read on every call, because the Trio UI setting can change while the app runs.
+    override val appName: TextRef
+        get() = TextRef.AndroidRes(if (TRIO) R.string.app_name_trio else R.string.app_name)
 
     private val _initProgressFlow = MutableStateFlow(InitProgress())
     override val initProgressFlow: StateFlow<InitProgress> = _initProgressFlow.asStateFlow()
