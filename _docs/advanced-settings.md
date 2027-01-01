@@ -38,7 +38,7 @@ links to the next two screens, and then "Allow Boost with High Temp Targets".
 | Fast-carb fast-path | On | On/off | Confirms a meal in one cycle when the rise is sharp and speeding up and the meal score agrees. Auto-config. | On gives the confirmed dose earlier on fast carbs. Off waits for the normal confirm. It never runs after glucose below 80 mg/dL (4.4 mmol/L) in the last 60 minutes. It also waits while you are asleep or exercising. |
 | Aggressive early confirm | Off | On/off | Confirms a meal one cycle sooner when the meal signal is strong on two cycles in a row. Auto-config. | On gives the confirmed dose one cycle earlier, which adds a little insulin overall. It works only while your 14-day time below 63 mg/dL (3.5 mmol/L) is under 2 % and below 70 mg/dL (3.9 mmol/L) is under 3.5 %, and stays off with fewer than 1,000 readings in the 14 days. |
 | Phase-3 composed brake floor | Off | On/off | In a meal, stops V6's stacked brakes from cutting the dose to nothing. | On gives at least 25 % of the V6 budget per cycle, up to the committed meal dose cap, when glucose is above 160 mg/dL (8.9 mmol/L) and predicted glucose is more than 20 mg/dL (1.1 mmol/L) above target. Same low-glucose check as above. |
-| Velocity-budget floor (high tail) | Off | On/off | Gives a small dose when glucose is high but oref predicts it will come down without more insulin. Auto-config. | On gives up to 0.5 U per cycle (and no more than the committed meal dose cap and your IOB room) above 180 mg/dL (10.0 mmol/L). Not while asleep or after a recent low. Not in the recovering state either. Same low-glucose check as above. |
+| Velocity-budget floor (high tail) | Off | On/off | Gives a small dose when glucose is high but oref predicts it will come down without more insulin. Auto-config. | On gives up to 0.5 U per cycle (and no more than the committed meal dose cap and your IOB room) above 180 mg/dL (10.0 mmol/L). Not while asleep, during exercise or stress, or after a recent low. Not in the recovering state either. In the post-exercise recovery window it gives up to 0.25 U. Same low-glucose check as above. |
 | Acceleration primer (U) | 0 U | 0–2.5 U | Largest early dose V6 gives on a rise before a meal is confirmed. 0 turns it off. Auto-config. | Higher gives more insulin earlier in an unannounced meal. See the note below the table. |
 | Force bolus primer | Off | On/off | Gives the primer as an SMB even when auto-config chose the temp basal route. Auto-config never changes this switch. | On gives the primer at once, and it cannot be taken back. As a temp basal it is spread over 30 minutes and is skipped when the loop is already lowering basal. |
 | Confirm tranche | Off | On/off | Splits the confirmed dose: part now, the rest held for 10 minutes. | On can only give less. The held part is given only if the rise continues and V6 is still in the committed state. Otherwise it is dropped. |
@@ -80,7 +80,7 @@ velocity-budget floor).
 |---|---|---|---|---|
 | Standard dose insulin required % | 50 % | 30–100 % | Share of oref's insulin need given as one SMB in Tiers 1, 2, 7 and 8. The other tiers start from it. Called Boost Insulin Required % up to 6.4.4. | Higher gives larger SMBs. At 50 % an insulin need of 2 U gives a 1 U SMB before the caps; at 100 % it gives 2 U. |
 | Standard dose cap (U) | 2.5 U | 0.1–10.0 U | The largest single dose from a Boost tier. V6 meal doses are not held to it, except under Boost's own recovery target. They have the two meal dose caps. Called Boost Bolus Cap up to 6.4.4. When Boost is set up, auto-config copies it from your AAPS maximum bolus, unless you have already set it to a value other than the default. | Higher allows a larger single Boost tier dose. Under Boost's own recovery target every SMB is held to this cap times the SMB Reduction Factor. |
-| Standard dose scale | 1.0 | 0.1–3.0 | Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour. It is also multiplied by the profile %. Called Boost Scale Value up to 6.4.4. | Higher gives larger Tier 3, 4 and 6 doses, up to the Standard dose cap. When scale times profile % reaches 3 or more, Tiers 3 and 4 stop. |
+| Standard dose scale | 1.0 | 0.1–3.0 | Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour. It is also multiplied by the activity or inactivity profile %. Your own profile switch counts once, through the basal rate. Called Boost Scale Value up to 6.4.4. | Higher gives larger Tier 3, 4 and 6 doses, up to the Standard dose cap. When scale times that activity or inactivity % reaches 3 or more, Tiers 3 and 4 stop. |
 
 Percent scale is not on this screen. It is on at 200 %.
 
@@ -168,7 +168,9 @@ multiplied by the factor. The inactivity raise stays off for the whole window, a
 the target by hand. A temp target you set yourself, or a
 recovery target still running after an app restart, switches Boost off as before. If you cancel the
 target by hand, the window and the factor carry on. A low during the window does not end the target
-or the window. V6's halving of its budget does not use this setting.
+or the window. V6's halving of its budget, and of the velocity-budget floor, does not use this setting.
+
+The recovery target and the lower limits start in the loop run in which Boost sees that exercise has ended.
 
 ## Night Mode
 
