@@ -1,5 +1,6 @@
 package app.aaps.plugins.aps.openAPSBoost
 
+import app.aaps.core.interfaces.aps.TargetAdjustReason
 import app.aaps.core.objects.aps.BoostDelivered
 import app.aaps.plugins.aps.openAPSBoostV5.GateReductions
 import app.aaps.plugins.aps.openAPSBoostV5.MealHypothesis
@@ -219,6 +220,34 @@ class BoostRecordTest {
         }
         assertThat(t.limitedBy).isEqualTo("recovery_tt")
         assertThat(t.limitU).isEqualTo(0.3)
+    }
+
+    // ---- Why the target moved ----
+
+    private fun targetReason(target: Double?, ratio: Double = 1.0, tempTarget: Boolean = false, vararg log: String) =
+        BoostRecord.targetReason(target, profileTargetMgdl = 100.0, tempTargetSet = tempTarget, sensitivityRatio = ratio, consoleLog = log.toList())
+
+    @Test fun `the target reason names the step that moved the target`() {
+        assertThat(targetReason(105.0, ratio = 0.9)).isEqualTo(TargetAdjustReason.SENSITIVE)
+        assertThat(targetReason(120.0, 0.9, false, DetermineBasalBoost.TARGET_RAISED_FOR_LOW)).isEqualTo(TargetAdjustReason.LOW_PROTECTION)
+        assertThat(targetReason(93.0, ratio = 1.2)).isEqualTo(TargetAdjustReason.RESISTANT)
+        assertThat(targetReason(80.0, 1.2, false, DetermineBasalBoost.TARGET_LOWERED_FOR_HIGH)).isEqualTo(TargetAdjustReason.HIGH_GLUCOSE)
+    }
+
+    @Test fun `no target reason without a change, with a temp target, or when the cause is not known`() {
+        assertThat(targetReason(100.0, ratio = 0.9)).isNull()
+        assertThat(targetReason(null)).isNull()
+        assertThat(targetReason(140.0, ratio = 0.9, tempTarget = true)).isNull()
+        assertThat(targetReason(110.0)).isNull()
+        // The low check raised it and the high glucose step then took it below the profile target.
+        assertThat(targetReason(90.0, 1.0, false, DetermineBasalBoost.TARGET_RAISED_FOR_LOW, DetermineBasalBoost.TARGET_LOWERED_FOR_HIGH))
+            .isEqualTo(TargetAdjustReason.HIGH_GLUCOSE)
+    }
+
+    @Test fun `the record carries the target and its reason`() {
+        val target = BoostRecord.json(inputs(v6Trace()).copy(targetMgdl = 120.0, targetReason = TargetAdjustReason.LOW_PROTECTION))["target"]!!.jsonObject
+        assertThat(target["mgdl"]).isEqualTo(JsonPrimitive(120.0))
+        assertThat(target["reason"]).isEqualTo(JsonPrimitive("low_protection"))
     }
 
     // ---- Text and object ----

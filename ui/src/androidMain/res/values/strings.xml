@@ -47,6 +47,10 @@
     <string name="trio_profile_summary" comment="%1$d=profile percentage, %2$s=current profile target range. Example: Profile at 100% · 90–110 mg/dL">Profile at %1$d%% · %2$s</string>
     <string name="trio_profile_percentage" comment="%1$d=profile percentage. Shown while a temporary target is active. Example: Profile at 80%">Profile at %1$d%%</string>
     <string name="trio_profile_summary_adjusted" comment="%1$d=profile percentage, %2$s=profile target range, %3$s=target that the algorithm uses now. Example: Profile at 100% · 90–110 mg/dL (adjusted to 120 mg/dL)">Profile at %1$d%% · %2$s (adjusted to %3$s)</string>
+    <string name="trio_profile_summary_raised_low" comment="%1$d=profile percentage, %2$s=profile target range, %3$s=target that the algorithm uses now. Example: Profile at 100% · 90–110 mg/dL (raised to 120 mg/dL to help avoid a low)">Profile at %1$d%% · %2$s (raised to %3$s to help avoid a low)</string>
+    <string name="trio_profile_summary_raised_sensitive" comment="%1$d=profile percentage, %2$s=profile target range, %3$s=target that the algorithm uses now. Example: Profile at 100% · 90–110 mg/dL (raised to 120 mg/dL, more sensitive to insulin)">Profile at %1$d%% · %2$s (raised to %3$s, more sensitive to insulin)</string>
+    <string name="trio_profile_summary_lowered_resistant" comment="%1$d=profile percentage, %2$s=profile target range, %3$s=target that the algorithm uses now. Example: Profile at 100% · 90–110 mg/dL (lowered to 85 mg/dL, less sensitive to insulin)">Profile at %1$d%% · %2$s (lowered to %3$s, less sensitive to insulin)</string>
+    <string name="trio_profile_summary_lowered_high" comment="%1$d=profile percentage, %2$s=profile target range, %3$s=target that the algorithm uses now. Example: Profile at 100% · 90–110 mg/dL (lowered to 85 mg/dL, glucose is high)">Profile at %1$d%% · %2$s (lowered to %3$s, glucose is high)</string>
     <string name="trio_stats_today">Today</string>
     <string name="trio_stats_glucose">Glucose</string>
     <string name="trio_stats_insulin">Insulin</string>

@@ -21,6 +21,7 @@ import app.aaps.core.interfaces.alerts.EatReminder
 import app.aaps.core.interfaces.alerts.EatReminderAction
 import app.aaps.core.interfaces.alerts.EatReminderState
 import app.aaps.core.interfaces.aps.Loop
+import app.aaps.core.interfaces.aps.TargetAdjustReason
 import app.aaps.core.interfaces.automation.Automation
 import app.aaps.core.interfaces.bolus.BatchAction
 import app.aaps.core.interfaces.bolus.BatchExecutor
@@ -416,7 +417,8 @@ class MainViewModel(
                 state = state.tempTargetState,
                 progress = state.tempTargetProgress,
                 reason = state.tempTargetReason,
-                recordId = state.tempTargetRecordId
+                recordId = state.tempTargetRecordId,
+                adjustReason = state.tempTargetAdjustReason
             )
         }
         .distinctUntilChanged()
@@ -667,6 +669,7 @@ class MainViewModel(
             tempTargetProgress = ttProgress,
             tempTargetReason = if (ttExpired) null else ttData?.reason,
             tempTargetRecordId = if (ttExpired) 0 else ttData?.recordId ?: 0,
+            tempTargetAdjustReason = ttData?.adjustReason,
             runningMode = rmData?.mode ?: cachedOverviewStatus.runningMode,
             runningModeText = rmData?.let { rmText } ?: getModeNameString(cachedOverviewStatus.runningMode),
             runningModeRemaining = rmRemaining,
@@ -1405,6 +1408,7 @@ private data class ChipState(
     val tempTargetProgress: Float = 0f,
     val tempTargetReason: TT.Reason? = null,
     val tempTargetRecordId: Long = 0,
+    val tempTargetAdjustReason: TargetAdjustReason? = null,
     val runningMode: RM.Mode? = null,
     val runningModeText: String = "",
     val runningModeRemaining: String = "",

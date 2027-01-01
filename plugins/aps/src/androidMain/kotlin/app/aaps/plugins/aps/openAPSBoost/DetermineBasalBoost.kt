@@ -44,6 +44,10 @@ class DetermineBasalBoost @Inject constructor(
          */
         const val POST_RESCUE_LOW_THRESHOLD_MGDL = 75.0
 
+        /** Console lines that say which step moved the target. [BoostRecord.targetReason] reads them, so they have no values in them. */
+        const val TARGET_RAISED_FOR_LOW = "Target raised by the low check"
+        const val TARGET_LOWERED_FOR_HIGH = "Target lowered for high glucose"
+
         /**
          * Reason tag written when determine_basal sets a zero temp for a low: BG or minGuardBG below the
          * threshold, naive_eventualBG below 40, or any zero temp of the eventualBG-below-target branch. The
@@ -510,6 +514,7 @@ class DetermineBasalBoost @Inject constructor(
                 consoleLog.add("target_bg unchanged: $hypo_target")
             }
             target_bg = hypo_target
+            consoleLog.add(TARGET_RAISED_FOR_LOW)
             halfBasalTarget = 160
             val c = (halfBasalTarget - normalTarget).toDouble()
             sensitivityRatio = c / (c + target_bg - normalTarget)
@@ -574,6 +579,7 @@ class DetermineBasalBoost @Inject constructor(
             if (eventualBG > adjustedTargetBG && naive_eventualBG > adjustedTargetBG && target_bg > adjustedTargetBG) {
                 consoleLog.add("target_bg from $target_bg to $adjustedTargetBG")
                 target_bg = adjustedTargetBG
+                consoleLog.add(TARGET_LOWERED_FOR_HIGH)
             } else {
                 consoleLog.add("target_bg unchanged: $target_bg")
             }

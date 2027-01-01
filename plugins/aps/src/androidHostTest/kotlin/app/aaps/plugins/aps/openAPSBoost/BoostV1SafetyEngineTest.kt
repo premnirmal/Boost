@@ -95,6 +95,17 @@ class BoostV1SafetyEngineTest {
     private fun RT.describe() =
         "tier=$boostTier units=$units insulinReq=$insulinReq\nREASON: $reason\nCONSOLE:\n${consoleError?.joinToString("\n")}"
 
+    // The card says why the target moved from the console line, so the line must be there exactly when the low check ran.
+    @Test fun `the low check says that it raised the target`() {
+        val on = profile(150.0).copy(sensitivity_raises_target = true)
+        val raised = run(on, bg = 150.0, delta = -9.0, shortAvg = -9.0, longAvg = -8.0, iobNow = 2.0)
+        assertWithMessage(raised.describe()).that(raised.targetBG!!).isGreaterThan(100.0)
+        assertThat(raised.consoleLog).contains(DetermineBasalBoost.TARGET_RAISED_FOR_LOW)
+        val steady = run(on, bg = 150.0, delta = 0.0, shortAvg = 0.0, longAvg = 0.0, iobNow = 0.0)
+        assertWithMessage(steady.describe()).that(steady.targetBG).isEqualTo(100.0)
+        assertThat(steady.consoleLog).doesNotContain(DetermineBasalBoost.TARGET_RAISED_FOR_LOW)
+    }
+
     // Item 4. Tier 3 at 270 mg/dL with insulinReq% 85 and percent scale 250: the old divisor was
     // 1.176 - (90/72)(1.176 - 0.4) = 0.206, multiplying insulinReq by 4.9, up to the bolus cap (10 U here so
     // that the cap does not hide the difference). The divisor is now 1.176, so the dose is insulinReq x 0.85.

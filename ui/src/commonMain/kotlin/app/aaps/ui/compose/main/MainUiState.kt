@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.aaps.core.data.model.RM
 import app.aaps.core.data.model.TT
+import app.aaps.core.interfaces.aps.TargetAdjustReason
 import app.aaps.core.interfaces.overview.graph.TbrState
 
 /**
@@ -72,7 +73,8 @@ data class TempTargetUiState(
     val state: TempTargetChipState = TempTargetChipState.None,
     val progress: Float = 0f,
     val reason: TT.Reason? = null,
-    val recordId: Long = 0
+    val recordId: Long = 0,
+    val adjustReason: TargetAdjustReason? = null
 )
 
 @Immutable

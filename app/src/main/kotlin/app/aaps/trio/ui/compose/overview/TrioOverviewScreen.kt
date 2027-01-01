@@ -77,6 +77,7 @@ import app.aaps.core.data.model.RM
 import app.aaps.core.data.model.Scene
 import app.aaps.core.data.model.TT
 import app.aaps.core.data.model.TrendArrow
+import app.aaps.core.interfaces.aps.TargetAdjustReason
 import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.interfaces.notifications.NotificationLevel
 import app.aaps.core.interfaces.overview.graph.BgInfoData
@@ -842,7 +843,13 @@ private fun TrioProfileCard(
             TempTargetChipState.Active   -> stringResource(R.string.trio_profile_percentage, profilePercentage)
 
             TempTargetChipState.Adjusted -> stringResource(
-                R.string.trio_profile_summary_adjusted,
+                when (tempTarget.adjustReason) {
+                    TargetAdjustReason.LOW_PROTECTION -> R.string.trio_profile_summary_raised_low
+                    TargetAdjustReason.SENSITIVE      -> R.string.trio_profile_summary_raised_sensitive
+                    TargetAdjustReason.RESISTANT      -> R.string.trio_profile_summary_lowered_resistant
+                    TargetAdjustReason.HIGH_GLUCOSE   -> R.string.trio_profile_summary_lowered_high
+                    null                              -> R.string.trio_profile_summary_adjusted
+                },
                 profilePercentage,
                 profileTargetRangeText,
                 tempTarget.rangeText

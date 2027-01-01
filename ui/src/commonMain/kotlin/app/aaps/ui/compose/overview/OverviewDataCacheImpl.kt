@@ -96,6 +96,7 @@ import app.aaps.core.keys.StringKey
 import app.aaps.core.keys.UnitDoubleKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.objects.extensions.apsAdjustedTargetMgdl
+import app.aaps.core.objects.extensions.apsTargetAdjustReason
 import app.aaps.core.objects.extensions.convertedToAbsolute
 import app.aaps.core.objects.extensions.fromGv
 import app.aaps.core.objects.profile.ProfileSealed
@@ -781,7 +782,13 @@ class OverviewDataCacheImpl(
                 if (adjustedTarget != null) {
                     // APS adjusted target
                     val apsTarget = profileUtil.toTargetRangeString(adjustedTarget, adjustedTarget, GlucoseUnit.MGDL, units)
-                    TempTargetDisplayData(apsTarget, TempTargetState.ADJUSTED, 0L, 0L)
+                    TempTargetDisplayData(
+                        targetRangeText = apsTarget,
+                        state = TempTargetState.ADJUSTED,
+                        timestamp = 0L,
+                        duration = 0L,
+                        adjustReason = apsTargetAdjustReason(adjustedTarget, loop, config, processedDeviceStatusData)
+                    )
                 } else {
                     // Default profile target
                     val profileTarget = profileUtil.toTargetRangeString(profile.getTargetLowMgdl(), profile.getTargetHighMgdl(), GlucoseUnit.MGDL, units)

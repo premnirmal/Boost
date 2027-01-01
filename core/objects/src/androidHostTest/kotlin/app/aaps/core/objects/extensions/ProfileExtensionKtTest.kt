@@ -3,6 +3,7 @@ package app.aaps.core.objects.extensions
 import android.content.Context
 import app.aaps.core.interfaces.aps.APSResult
 import app.aaps.core.interfaces.aps.Loop
+import app.aaps.core.interfaces.aps.TargetAdjustReason
 import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.nsclient.ProcessedDeviceStatusData
 import app.aaps.core.interfaces.plugin.ActivePlugin
@@ -14,6 +15,8 @@ import app.aaps.shared.impl.utils.DateUtilImpl
 import app.aaps.shared.tests.TestBase
 import app.aaps.shared.tests.TestPumpPlugin
 import com.google.common.truth.Truth.assertThat
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.json.JSONObject
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -100,6 +103,32 @@ class ProfileExtensionKtTest : TestBase() {
         whenever(config.AAPSCLIENT).thenReturn(true)
         whenever(processedDeviceStatusData.getAPSResult()).thenReturn(result)
         assertThat(profile.apsAdjustedTargetMgdl(loop, config, processedDeviceStatusData)).isNull()
+    }
+
+    private fun boostRecord(mgdl: Double) = buildJsonObject {
+        put("target", buildJsonObject {
+            put("mgdl", mgdl)
+            put("reason", "low_protection")
+        })
+    }
+
+    @Test
+    fun targetReason_isReadFromTheLastRun() {
+        val lastRun = lastRunWith(120.0)
+        whenever(lastRun.constraintsProcessed!!.boost).thenReturn(boostRecord(120.0))
+        whenever(config.APS).thenReturn(true)
+        whenever(loop.lastRun).thenReturn(lastRun)
+        assertThat(apsTargetAdjustReason(120.0, loop, config, processedDeviceStatusData)).isEqualTo(TargetAdjustReason.LOW_PROTECTION)
+    }
+
+    @Test
+    fun client_targetReason_isUsedOnlyForTheSameTarget() {
+        val openAps = ProcessedDeviceStatusData.OpenAPSData().apply { suggestedBoost = boostRecord(120.0) }
+        whenever(config.APS).thenReturn(false)
+        whenever(config.AAPSCLIENT).thenReturn(true)
+        whenever(processedDeviceStatusData.openAPSData).thenReturn(openAps)
+        assertThat(apsTargetAdjustReason(120.0, loop, config, processedDeviceStatusData)).isEqualTo(TargetAdjustReason.LOW_PROTECTION)
+        assertThat(apsTargetAdjustReason(121.0, loop, config, processedDeviceStatusData)).isNull()
     }
 
     @Test

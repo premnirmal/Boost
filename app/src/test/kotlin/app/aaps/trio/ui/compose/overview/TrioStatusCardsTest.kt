@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import app.aaps.core.data.model.ActiveSceneState
 import app.aaps.core.data.model.Scene
 import app.aaps.core.data.model.TT
+import app.aaps.core.interfaces.aps.TargetAdjustReason
 import app.aaps.core.interfaces.navigation.ElementType
 import app.aaps.core.ui.compose.navigation.NavigationRequest
 import app.aaps.ui.compose.main.TempTargetChipState
@@ -115,6 +116,13 @@ class TrioStatusCardsTest {
         show(null, TempTargetUiState(rangeText = "120 mg/dL", state = TempTargetChipState.Adjusted))
 
         compose.onNodeWithText("Profile at 80% · 90-110 mg/dL (adjusted to 120 mg/dL)").assertIsDisplayed()
+    }
+
+    @Test
+    fun adjustedTarget_withReason_saysWhy() {
+        show(null, TempTargetUiState(rangeText = "120 mg/dL", state = TempTargetChipState.Adjusted, adjustReason = TargetAdjustReason.LOW_PROTECTION))
+
+        compose.onNodeWithText("Profile at 80% · 90-110 mg/dL (raised to 120 mg/dL to help avoid a low)").assertIsDisplayed()
     }
 
     @Test

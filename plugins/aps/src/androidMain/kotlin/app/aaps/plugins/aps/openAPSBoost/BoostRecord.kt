@@ -1,6 +1,7 @@
 package app.aaps.plugins.aps.openAPSBoost
 
 import app.aaps.core.data.configuration.Constants
+import app.aaps.core.interfaces.aps.TargetAdjustReason
 import app.aaps.core.keys.interfaces.BooleanPreferenceKey
 import app.aaps.core.keys.interfaces.DoublePreferenceKey
 import app.aaps.core.keys.interfaces.IntPreferenceKey
@@ -137,6 +138,10 @@ internal data class BoostRecordInputs(
     val lgsThresholdMgdl: Double?,
     /** The lowest forecast and the suspend level it fell below, as V1 wrote them, or null when V1 did not suspend there. */
     val suspendLevels: Pair<String, String>? = null,
+    /** The target the algorithm used, in mg/dL. */
+    val targetMgdl: Double? = null,
+    /** Why that target is not the profile target, or null when it is or when the reason is not known. */
+    val targetReason: TargetAdjustReason? = null,
 )
 
 internal object BoostRecord {
@@ -164,6 +169,27 @@ internal object BoostRecord {
     private val MAX_IOB_CAPPED = Regex("max_iob [0-9.]+, ")
     /** V1's text where glucose, or the lowest predicted, is below the suspend threshold. Read without its numbers, which are in the user's locale. */
     private val BELOW_THRESHOLD = Regex("minGuardBG \\S+ \\([^)]*\\) < ")
+
+    /**
+     * Why V1 used [targetMgdl] and not [profileTargetMgdl]. The direction comes from the two targets, and the
+     * step from the lines V1 writes to its console. Null with a temp target, which V1 does not adjust.
+     */
+    fun targetReason(targetMgdl: Double?, profileTargetMgdl: Double, tempTargetSet: Boolean, sensitivityRatio: Double, consoleLog: List<String>?): TargetAdjustReason? {
+        if (targetMgdl == null || tempTargetSet) return null
+        val log = consoleLog.orEmpty()
+        return when {
+            abs(targetMgdl - profileTargetMgdl) < 0.01 -> null
+            targetMgdl > profileTargetMgdl             -> when {
+                DetermineBasalBoost.TARGET_RAISED_FOR_LOW in log -> TargetAdjustReason.LOW_PROTECTION
+                sensitivityRatio < 1.0                           -> TargetAdjustReason.SENSITIVE
+                else                                             -> null
+            }
+
+            DetermineBasalBoost.TARGET_LOWERED_FOR_HIGH in log -> TargetAdjustReason.HIGH_GLUCOSE
+            sensitivityRatio > 1.0                             -> TargetAdjustReason.RESISTANT
+            else                                               -> null
+        }
+    }
 
     /** V1's dosing ISF, which it states only in its reason. */
     fun dosingIsf(reason: String): Double? = DOSING_SENS.find(reason)?.groupValues?.get(1)?.toDoubleOrNull()
@@ -411,6 +437,10 @@ internal object BoostRecord {
             num("eventual", i.eventualBg, 0)
             num("iobU", i.iobU)
             num("cobG", i.cobG, 1)
+        })
+        if (i.targetMgdl != null) put("target", buildJsonObject {
+            num("mgdl", i.targetMgdl, 1)
+            str("reason", i.targetReason?.code)
         })
         put("isf", buildJsonObject {
             num("profile", i.profileIsf, 1)
